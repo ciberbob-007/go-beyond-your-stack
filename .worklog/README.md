@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** One Python process: FastAPI, Jinja2, and SQLite. The skill graph is imported into SQLite when the process starts. The interface is a single page.
 - **Why:** Python is inside the assigned distance, and one process can carry every capability the video has to show. SQLite needs no extra service and keeps data local. A page is what a screen recording can walk through in three minutes. Trade-off: PHP was equally allowed, and this shape has no login and no deploy.
 - **Agent's role:** I asked for a plan from the starter kit and the distance. The agent recommended Python and scaffolded the app, the skill import, and this entry. I chose Python, then checked that the page loads the 100 skills from skills.json.
-- **Commits:**
+- **Commits:** `cc9b1d4`
 - **Looking back:** Too early to revisit. The trade-off I accept for now is a single local user and no accounts.
 
 ## Anything else
