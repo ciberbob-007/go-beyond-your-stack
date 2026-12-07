@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from app.gap import gap_for
+from app.path import learning_path
 
 DEMO_GOAL = "Publish a Python REST API with FastAPI, PostgreSQL, and Docker"
 DEMO_EXPERIENCE = "4 years building web applications"
@@ -132,6 +133,7 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
             "goal_text": "",
             "profile_skills": [],
             "gap": [],
+            "path": [],
             "all_skills": all_skills,
         }
 
@@ -177,6 +179,7 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
             for row in held
         ],
         "gap": gap,
+        "path": learning_path(gap, levels),
         "all_skills": all_skills,
     }
 

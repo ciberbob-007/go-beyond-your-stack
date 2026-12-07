@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `24823bf`, `acd9087`
 - **Looking back:** The decision stands. The first cut skipped ancestors when the named skill was already known, and name matching stopped after the first copy of a longer name. Both are fixed in review. Goals that do not name a graph skill still need a way in, and that belongs with the agent feature.
 
+### D3. Order the path by the graph and time each step from the level gap
+
+- **When:** day 4
+- **Area:** data
+- **Context:** The gap is a set of missing skills. The page has to show a path: what comes first, and how long each step takes. The agent that can argue about the order is a later story, and the path has to exist when that call fails.
+- **Options considered:** Ask the model to order the steps and invent the durations. Give every missing skill one fixed hour.
+- **Choice:** Ancestors come before descendants. Skills at the same depth are ordered by name. A step takes 45 minutes for each level still short of 3, and never less than 20 minutes. The path is the current gap, so an empty gap is an empty path and the page says so.
+- **Why:** The order falls out of the same tree as the gap, so a parent is never scheduled after the skill that needs it. The duration is visible and stable for the demo. Trade-off: the order does not yet account for what the person already knows in a neighboring skill, and it does not fit a 20-minute slot except as a floor.
+- **Agent's role:** I asked for a path the video can walk without a model. The agent set the order from depth and the 45-minute rule from the level gap. I checked the demo order: API, Docker, and Python before FastAPI, PostgreSQL, and REST API, each at 135 minutes.
+- **Commits:** `234214f`
+- **Looking back:** Too early to revisit. Marking a step done, and keeping that when the path changes, is the next story.
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

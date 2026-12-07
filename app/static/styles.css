@@ -177,3 +177,34 @@ button.quiet {
   font-style: normal;
   margin-left: 0.4rem;
 }
+
+.path {
+  margin: 0.75rem 0 0;
+  padding: 0 0 0 1.25rem;
+}
+
+.path li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.path em,
+.minutes {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-style: normal;
+}
+
+.path em {
+  color: var(--muted);
+  margin-left: 0.4rem;
+}
+
+.minutes {
+  color: var(--accent);
+  white-space: nowrap;
+}
