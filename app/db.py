@@ -91,6 +91,14 @@ def init_db(connection: sqlite3.Connection) -> None:
             skill_id INTEGER NOT NULL REFERENCES skills(id),
             PRIMARY KEY (profile_id, skill_id)
         );
+
+        CREATE TABLE IF NOT EXISTS agent_plan (
+            profile_id INTEGER PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+            skill_order TEXT NOT NULL DEFAULT '',
+            reason TEXT NOT NULL DEFAULT '',
+            task TEXT NOT NULL DEFAULT '',
+            notice TEXT NOT NULL DEFAULT ''
+        );
         """
     )
     connection.commit()

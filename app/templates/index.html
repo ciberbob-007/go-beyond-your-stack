@@ -101,7 +101,16 @@
 
     <section class="panel" id="path">
       <h2>Path</h2>
-      <p class="hint">Parents come first. A step takes 45 minutes for each level still short of 3, and at least 20 minutes.</p>
+      <p class="hint">By default, parents come first. A model can reorder these same skills. A step takes 45 minutes for each level still short of 3, and at least 20 minutes.</p>
+      {% if agent_notice %}
+      <p class="notice" id="agent-notice">{{ agent_notice }}</p>
+      {% endif %}
+      {% if agent_reason %}
+      <p class="agent-copy" id="agent-reason">{{ agent_reason }}</p>
+      {% endif %}
+      {% if agent_task %}
+      <p class="agent-copy" id="agent-task">Next task: {{ agent_task }}</p>
+      {% endif %}
       {% if path %}
       <p id="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
       <ol class="path" id="path-list">
@@ -119,6 +128,15 @@
         </li>
         {% endfor %}
       </ol>
+      <div class="actions">
+        <form method="post" action="/path/model">
+          <button type="submit">Ask the model</button>
+        </form>
+        <form method="post" action="/path/model">
+          <input type="hidden" name="simulate" value="1">
+          <button class="secondary" type="submit">Simulate a failed model call</button>
+        </form>
+      </div>
       {% else %}
       <p class="empty" id="path-empty">The path is empty.</p>
       {% endif %}

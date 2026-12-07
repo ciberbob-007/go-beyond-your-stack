@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Python (FastAPI, Jinja2, SQLite) |
 | Interface (API, CLI, UI, other) | UI, one page served by the app |
 | Coding agent(s) and model(s) | Cursor, Grok 4.7 |
-| LLM used in the agent feature | |
+| LLM used in the agent feature | OpenAI-compatible chat completions. The key is `LLM_API_KEY` in the environment. The model defaults to gpt-4o-mini. |
 | Extensions built, if any | |
 
 ## Decisions
@@ -90,6 +90,18 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I asked for progress that survives a gap edit. The agent stored one row per skill and derived the next step from the current path. I checked that marking Python done still leaves API as next, and that removing Docker drops that step without clearing API or Python.
 - **Commits:** `bcc016e`
 - **Looking back:** Too early to revisit. The model that reorders the path has to keep these marks.
+
+### D5. Let a model reorder the path, and keep the graph order when it cannot
+
+- **When:** day 4
+- **Area:** agent
+- **Context:** The path already has a stable order. A model has to do real work on it, and the page still has to render when the call fails, the JSON is bad, or an id is not on the path.
+- **Options considered:** Let the model invent skills and durations. Call the model while building the page, so a slow call is the only way the path exists.
+- **Choice:** The page is built from SQLite first. A separate action asks the model to reorder the current path and to name one task for the first step. The reply is accepted only when its ids are exactly the current path. Anything else, including a missing key and the simulate button, raises the same failure and the page shows the graph order with the notice "agent unavailable". The key is read from the environment.
+- **Why:** The model can argue about order without becoming a second source of skills. The demo can show the failure on purpose, through the same handler as a real outage. Trade-off: the model cannot add a skill the goal did not already require.
+- **Agent's role:** I asked for a reorder that stays inside the gap and a page that still works when the call fails. The agent kept the graph order as the fallback and used one failure handler for a bad response and the simulate button. I checked a reversed demo path with a task, then the simulate button returning API first and the notice.
+- **Commits:**
+- **Looking back:** Too early to revisit. Shortening a step when a nearby skill is already strong is the remaining story.
 
 ## Anything else
 
