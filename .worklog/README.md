@@ -64,7 +64,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** A skill is required when its name appears in the goal. Ancestors below level 3 are required too, even if an ancestor in between is already known. Add and remove are stored per skill and applied again after every save. One local profile holds the skills, levels, years, an experience note, and a goal of type role, project, or stack. The LLM stays out of this step.
 - **Why:** The demo goal can name Python, FastAPI, PostgreSQL, REST API, and Docker, and the gap falls out of the graph. API appears because REST API sits under it. SQL stays out because it is already level 3. A bundle would be a second source of truth. The agent is a later decision, and the gap has to exist when that call fails. Trade-off: a goal that does not name a skill from the graph produces an empty gap until the person adds one.
 - **Agent's role:** I asked for the gap to start from the graph and to survive edits. The agent proposed name matching plus ancestor expansion, and I kept the LLM out of this step. I checked the demo gap against the story: Python, FastAPI, PostgreSQL, Docker, REST API, and API, without SQL.
-- **Commits:**
+- **Commits:** `24823bf`
 - **Looking back:** Too early to revisit. Goals that do not name a graph skill still need a way in, and that belongs with the agent feature.
 
 ## Anything else
