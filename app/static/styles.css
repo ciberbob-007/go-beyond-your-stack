@@ -204,6 +204,10 @@ button.quiet {
   margin-left: 0.4rem;
 }
 
+.path em.shorter {
+  color: var(--accent);
+}
+
 .minutes {
   color: var(--accent);
   white-space: nowrap;

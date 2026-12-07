@@ -116,7 +116,7 @@
       <ol class="path" id="path-list">
         {% for step in path %}
         <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
-          <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em></span>
+          <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em>{% if step.note %} <em class="shorter">{{ step.note }}</em>{% endif %}</span>
           {% if step.done %}
           <span class="done">Done</span>
           {% else %}
