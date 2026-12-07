@@ -60,6 +60,27 @@ def test_demo_profile_persists_and_gap_edits_survive_a_resave(tmp_path, monkeypa
         assert 'data-skill="Git"' not in profile
 
 
+def test_known_fastapi_still_shows_python_on_the_page(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "known.db"))
+    with TestClient(app) as client:
+        client.post(
+            "/profile",
+            data={
+                "experience": "4 years",
+                "goal_type": "project",
+                "goal_text": "Learn FastAPI",
+            },
+        )
+        page = client.post(
+            "/profile/skills",
+            data={"skill_id": _id("FastAPI"), "level": 3, "years": 1},
+        )
+    gap = page.text.split('id="gap"', 1)[1]
+    assert 'data-skill="Python"' in gap
+    assert 'data-skill="FastAPI"' not in gap
+    assert "Comes before FastAPI" in gap
+
+
 def test_unknown_skill_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "reject.db"))
     with TestClient(app) as client:
