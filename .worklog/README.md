@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** If the parent is level 3 or higher, the step takes half the time, and never under 20 minutes. If the parent is not known, a sibling under that same parent can do it. The page names the skill. A root has no parent here, so another root does not shorten it.
 - **Why:** PostgreSQL and SQL are the same branch, and the demo already has SQL at level 3. Dropping the step would hide work that is still new. Treating every root as a sibling would shorten Docker because Git is known. Trade-off: the cut is one half, not a judgment of how close the two skills are.
 - **Agent's role:** I asked for a shorter step that stays on the path and says why. The agent halved the minutes when a parent or a sibling is already known, and left roots alone. I checked the demo: PostgreSQL is 67 minutes because of SQL, and Docker stays at 135.
-- **Commits:**
+- **Commits:** `6fee11a`
 - **Looking back:** Too early to revisit.
 
 ## Anything else
