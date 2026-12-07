@@ -26,6 +26,26 @@ def test_a_known_middle_ancestor_does_not_hide_the_parent():
     assert _names("Learn Nest.js", levels) == {"Nest.js", "JavaScript"}
 
 
+def test_a_known_goal_skill_still_requires_missing_ancestors():
+    ids = _ids()
+    gap = gap_for("Learn FastAPI", load_skills(), {ids["FastAPI"]: 3}, set(), set())
+    assert {item["name"] for item in gap} == {"Python"}
+    assert gap[0]["reason"] == "Comes before FastAPI"
+
+
+def test_every_copy_of_a_longer_name_stays_occupied():
+    openai = gap_for("OpenAI API and OpenAI API", load_skills(), {}, set(), set())
+    reasons = {item["name"]: item["reason"] for item in openai}
+    assert "API" not in reasons
+    assert reasons["OpenAI API"] == "In your goal"
+    assert reasons["AI"] == "Comes before OpenAI API"
+
+    aws = gap_for("AWS Lambda, then AWS Lambda", load_skills(), {}, set(), set())
+    reasons = {item["name"]: item["reason"] for item in aws}
+    assert reasons["AWS Lambda"] == "In your goal"
+    assert reasons["AWS"] == "Comes before AWS Lambda"
+
+
 def test_level_three_counts_as_known():
     ids = _ids()
     assert "Docker" not in _names("Learn Docker", {ids["Docker"]: 3})

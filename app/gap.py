@@ -6,7 +6,7 @@ KNOWN_LEVEL = 3
 
 
 def skill_ids_named_in_goal(goal: str, skills: list[dict]) -> set[int]:
-    """Match whole skill names. Java does not match inside JavaScript."""
+    """Match whole skill names, including every copy. Java does not match inside JavaScript."""
     haystack = goal.casefold()
     occupied = [False] * len(haystack)
     found: set[int] = set()
@@ -25,8 +25,9 @@ def skill_ids_named_in_goal(goal: str, skills: list[dict]) -> set[int]:
                 found.add(skill["id"])
                 for cursor in range(index, end):
                     occupied[cursor] = True
-                break
-            start = index + 1
+                start = end
+            else:
+                start = index + 1
     return found
 
 
@@ -39,9 +40,10 @@ def gap_for(
 ) -> list[dict]:
     """Skills still to learn.
 
-    A skill named in the goal is required. Ancestors below the known level are
-    required too, even when an ancestor in between is already known. Removed
-    ids stay out, and added ids stay in, including after the goal is saved again.
+    A skill named in the goal is required when it is below the known level.
+    Ancestors below that level are required too, even when the named skill
+    itself, or an ancestor in between, is already known. Removed ids stay out,
+    and added ids stay in, including after the goal is saved again.
     """
     by_id = {skill["id"]: skill for skill in skills}
     parent_of = {skill["id"]: skill["parent_id"] for skill in skills}
@@ -54,14 +56,14 @@ def gap_for(
         chosen[skill_id] = {"source": source, "before": before, "rank": rank}
 
     for skill_id in skill_ids_named_in_goal(goal, skills):
+        skill = by_id[skill_id]
         if levels.get(skill_id, 0) < KNOWN_LEVEL:
-            skill = by_id[skill_id]
             keep(skill_id, "goal", None, 3)
-            parent_id = skill["parent_id"]
-            while parent_id is not None:
-                if levels.get(parent_id, 0) < KNOWN_LEVEL:
-                    keep(parent_id, "ancestor", skill["name"], 1)
-                parent_id = parent_of[parent_id]
+        parent_id = skill["parent_id"]
+        while parent_id is not None:
+            if levels.get(parent_id, 0) < KNOWN_LEVEL:
+                keep(parent_id, "ancestor", skill["name"], 1)
+            parent_id = parent_of[parent_id]
 
     for skill_id in added:
         if skill_id in by_id:
