@@ -1,0 +1,20 @@
+[project]
+name = "learning-path"
+version = "0.1.0"
+description = "A personal learning path from the skills you have to the goal you want."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "uvicorn>=0.32",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx2>=2.0",
+    "pytest>=8.3",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

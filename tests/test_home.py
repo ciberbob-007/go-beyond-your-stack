@@ -1,0 +1,13 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+def test_home_shows_the_loaded_graph(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "home.db"))
+    with TestClient(app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "100 skills loaded" in response.text
+    assert "JavaScript" in response.text
+    assert "FastAPI" in response.text

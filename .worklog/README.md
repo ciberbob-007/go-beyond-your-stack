@@ -35,45 +35,25 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
+| Stack you built in | Python (FastAPI, Jinja2, SQLite) |
+| Interface (API, CLI, UI, other) | UI, one page served by the app |
+| Coding agent(s) and model(s) | Cursor, Grok 4.7 |
 | LLM used in the agent feature | |
 | Extensions built, if any | |
 
 ## Decisions
 
-Copy the block below once per decision.
+### D1. Build the service in Python with FastAPI and SQLite
 
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
-
-- **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **When:** day 4
+- **Area:** architecture
+- **Context:** Home stack is TypeScript (Node.js) and the assigned distance is close, so the legal choices are Python and PHP. The service still has to show a profile, a gap, a path, progress, and an agent feature, including a failed LLM call. The demo is a three-minute screen recording.
+- **Options considered:** PHP, the other close-distance stack. A Python command-line tool instead of a page.
+- **Choice:** One Python process: FastAPI, Jinja2, and SQLite. The skill graph is imported into SQLite when the process starts. The interface is a single page.
+- **Why:** Python is inside the assigned distance, and one process can carry every capability the video has to show. SQLite needs no extra service and keeps data local. A page is what a screen recording can walk through in three minutes. Trade-off: PHP was equally allowed, and this shape has no login and no deploy.
+- **Agent's role:** I asked for a plan from the starter kit and the distance. The agent recommended Python and scaffolded the app, the skill import, and this entry. I chose Python, then checked that the page loads the 100 skills from skills.json.
+- **Commits:**
+- **Looking back:** Too early to revisit. The trade-off I accept for now is a single local user and no accounts.
 
 ## Anything else
 

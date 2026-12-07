@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning path</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Python · FastAPI · SQLite</p>
+    <h1>Learning path</h1>
+    <p class="lede">From the skills you already have to the role, project, or stack you want.</p>
+    <p class="stat">{{ count }} skills loaded, {{ root_count }} at the root of the graph.</p>
+    <ul class="roots">
+      {% for root in roots %}
+      <li>
+        <strong>{{ root.name }}</strong>
+        {% if root.children %}
+        <span>{{ root.children | join(", ") }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </main>
+</body>
+</html>
