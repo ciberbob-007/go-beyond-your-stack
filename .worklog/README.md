@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Ancestors come before descendants. Skills at the same depth are ordered by name. A step takes 45 minutes for each level still short of 3, and never less than 20 minutes. The path is the current gap, so an empty gap is an empty path and the page says so.
 - **Why:** The order falls out of the same tree as the gap, so a parent is never scheduled after the skill that needs it. The duration is visible and stable for the demo. Trade-off: the order does not yet account for what the person already knows in a neighboring skill, and it does not fit a 20-minute slot except as a floor.
 - **Agent's role:** I asked for a path the video can walk without a model. The agent set the order from depth and the 45-minute rule from the level gap. I checked the demo order: API, Docker, and Python before FastAPI, PostgreSQL, and REST API, each at 135 minutes.
-- **Commits:**
+- **Commits:** `234214f`
 - **Looking back:** Too early to revisit. Marking a step done, and keeping that when the path changes, is the next story.
 
 ## Anything else
