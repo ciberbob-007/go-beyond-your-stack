@@ -97,6 +97,7 @@ def init_db(connection: sqlite3.Connection) -> None:
             skill_order TEXT NOT NULL DEFAULT '',
             reason TEXT NOT NULL DEFAULT '',
             task TEXT NOT NULL DEFAULT '',
+            task_skill_id INTEGER NOT NULL DEFAULT 0,
             notice TEXT NOT NULL DEFAULT ''
         );
         """

@@ -1,3 +1,4 @@
+import http.client
 import json
 import urllib.error
 
@@ -45,7 +46,9 @@ def _completion(content: str) -> _Body:
 def _reversed(steps_page: str) -> str:
     names = _names(steps_page)
     order = [_id(name) for name in reversed(names)]
-    return json.dumps({"order": order, "reason": REASON, "task": TASK})
+    return json.dumps(
+        {"order": order, "reason": REASON, "task": TASK, "task_skill_id": order[0]}
+    )
 
 
 def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
@@ -63,6 +66,7 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
 
         monkeypatch.setattr("urllib.request.urlopen", respond)
         page = client.post("/path/model")
+        moved = client.post(f"/path/{_id('REST API')}/done")
 
     names = _names(page.text)
     assert names == list(reversed(_names(graph.text)))
@@ -74,6 +78,10 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     assert 'data-skill="Python"' in _path(page.text)
     assert 'data-done="yes"' in _path(page.text)
     assert "local-demo-key" not in page.text
+    assert "Next: PostgreSQL" in moved.text
+    assert 'id="agent-task"' not in moved.text
+    assert REASON in moved.text
+    assert _names(moved.text)[0] == "REST API"
 
 
 def test_invalid_json_keeps_the_graph_order(tmp_path, monkeypatch):
@@ -100,7 +108,16 @@ def test_an_unknown_id_is_rejected(tmp_path, monkeypatch):
         order[0] = 999999
 
         def respond(request, timeout):
-            return _completion(json.dumps({"order": order, "reason": REASON, "task": TASK}))
+            return _completion(
+                json.dumps(
+                    {
+                        "order": order,
+                        "reason": REASON,
+                        "task": TASK,
+                        "task_skill_id": order[0],
+                    }
+                )
+            )
 
         monkeypatch.setattr("urllib.request.urlopen", respond)
         page = client.post("/path/model")
@@ -192,3 +209,73 @@ def test_a_gap_change_drops_a_stored_order(tmp_path, monkeypatch):
     assert names[0] == "API"
     assert 'id="agent-task"' not in changed.text
     assert 'id="agent-reason"' not in changed.text
+
+
+def test_an_unusable_model_body_keeps_the_graph_order(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "body.db"))
+    monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
+    with TestClient(app) as client:
+        client.post("/demo")
+        graph = client.get("/")
+        replies = [
+            _completion(_reversed(graph.text)),
+            _Body({"choices": [{"message": {"content": None}}]}),
+            _completion(_reversed(graph.text)),
+            _Body({"choices": []}),
+            http.client.IncompleteRead(b"partial"),
+        ]
+
+        def respond(request, timeout):
+            reply = replies.pop(0)
+            if isinstance(reply, BaseException):
+                raise reply
+            return reply
+
+        monkeypatch.setattr("urllib.request.urlopen", respond)
+        ordered = client.post("/path/model")
+        null_content = client.post("/path/model")
+        ordered_again = client.post("/path/model")
+        empty_choices = client.post("/path/model")
+        truncated = client.post("/path/model")
+
+    assert _names(ordered.text)[0] == "REST API"
+    assert null_content.status_code == 200
+    assert _names(null_content.text)[0] == "API"
+    assert "agent unavailable" in null_content.text
+    assert 'id="agent-task"' not in null_content.text
+    assert _names(ordered_again.text)[0] == "REST API"
+    assert empty_choices.status_code == 200
+    assert _names(empty_choices.text)[0] == "API"
+    assert "agent unavailable" in empty_choices.text
+    assert truncated.status_code == 200
+    assert _names(truncated.text)[0] == "API"
+    assert "agent unavailable" in truncated.text
+    assert "partial" not in truncated.text
+
+
+def test_a_task_for_a_finished_skill_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "finished.db"))
+    monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
+    with TestClient(app) as client:
+        client.post("/demo")
+        client.post(f"/path/{_id('Python')}/done")
+        graph = client.get("/")
+        order = [_id(name) for name in _names(graph.text)]
+
+        def respond(request, timeout):
+            return _completion(
+                json.dumps(
+                    {
+                        "order": order,
+                        "reason": REASON,
+                        "task": TASK,
+                        "task_skill_id": _id("Python"),
+                    }
+                )
+            )
+
+        monkeypatch.setattr("urllib.request.urlopen", respond)
+        page = client.post("/path/model")
+    assert _names(page.text) == _names(graph.text)
+    assert "agent unavailable" in page.text
+    assert 'id="agent-task"' not in page.text

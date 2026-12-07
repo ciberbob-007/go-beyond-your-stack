@@ -112,7 +112,7 @@ def reshape_path(simulate: str = Form("")):
         try:
             result = propose(steps, simulate == "1")
         except AgentFailure:
-            save_plan(connection, profile_id, [], "", "", NOTICE)
+            save_plan(connection, profile_id, [], "", "", 0, NOTICE)
         else:
             save_plan(
                 connection,
@@ -120,6 +120,7 @@ def reshape_path(simulate: str = Form("")):
                 result["order"],
                 result["reason"],
                 result["task"],
+                result["task_skill_id"],
                 "",
             )
     return RedirectResponse("/", status_code=303)

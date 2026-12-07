@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sqlite3
-import urllib.error
 import urllib.request
 
 NOTICE = "agent unavailable"
@@ -19,7 +19,7 @@ class AgentFailure(Exception):
 def load_plan(connection: sqlite3.Connection, profile_id: int) -> dict | None:
     row = connection.execute(
         """
-        SELECT skill_order, reason, task, notice
+        SELECT skill_order, reason, task, task_skill_id, notice
         FROM agent_plan
         WHERE profile_id = ?
         """,
@@ -32,6 +32,7 @@ def load_plan(connection: sqlite3.Connection, profile_id: int) -> dict | None:
         "order": order,
         "reason": row["reason"],
         "task": row["task"],
+        "task_skill_id": row["task_skill_id"],
         "notice": row["notice"],
     }
 
@@ -42,20 +43,29 @@ def save_plan(
     order: list[int],
     reason: str,
     task: str,
+    task_skill_id: int,
     notice: str,
 ) -> None:
     connection.execute(
         """
-        INSERT INTO agent_plan (profile_id, skill_order, reason, task, notice)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO agent_plan (profile_id, skill_order, reason, task, task_skill_id, notice)
+        VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT (profile_id)
         DO UPDATE SET
             skill_order = excluded.skill_order,
             reason = excluded.reason,
             task = excluded.task,
+            task_skill_id = excluded.task_skill_id,
             notice = excluded.notice
         """,
-        (profile_id, ",".join(str(skill_id) for skill_id in order), reason, task, notice),
+        (
+            profile_id,
+            ",".join(str(skill_id) for skill_id in order),
+            reason,
+            task,
+            task_skill_id,
+            notice,
+        ),
     )
     connection.commit()
 
@@ -78,7 +88,9 @@ def arrange(steps: list[dict], plan: dict | None) -> tuple[list[dict], str, str,
             step = dict(by_id[skill_id])
             step["position"] = index
             ordered.append(step)
-        return ordered, plan["reason"], plan["task"], ""
+        next_open = next((step for step in ordered if not step["done"]), None)
+        task = plan["task"] if next_open and next_open["id"] == plan["task_skill_id"] else ""
+        return ordered, plan["reason"], task, ""
     return steps, "", "", plan["notice"]
 
 
@@ -107,7 +119,15 @@ def propose(steps: list[dict], simulate: bool) -> dict:
         return _accepted(json.loads(_json_text(content)), steps)
     except AgentFailure:
         raise
-    except (OSError, urllib.error.URLError, KeyError, TypeError, ValueError):
+    except (
+        AttributeError,
+        IndexError,
+        KeyError,
+        OSError,
+        TypeError,
+        ValueError,
+        http.client.HTTPException,
+    ):
         raise AgentFailure() from None
 
 
@@ -121,18 +141,29 @@ def _payload(model: str, steps: list[dict]) -> dict:
                 "content": (
                     "You reorder a learning path. Reply with JSON only, no markdown: "
                     '{"order": [<skill id integers>], "reason": "<why this order>", '
-                    '"task": "<one concrete task for the first skill in order>"}. '
-                    "order must list each given id once and no other id."
+                    '"task": "<one concrete task>", "task_skill_id": <skill id>}. '
+                    "order must list each given id once and no other id. "
+                    "task_skill_id is the first skill in order whose done is false, and task is for that skill. "
+                    "If every skill is done, task is empty and task_skill_id is 0."
                 ),
             },
             {
                 "role": "user",
                 "content": json.dumps(
-                    [{"id": step["id"], "name": step["name"]} for step in steps]
+                    [
+                        {"id": step["id"], "name": step["name"], "done": _is_done(step)}
+                        for step in steps
+                    ]
                 ),
             },
         ],
     }
+
+
+def _is_done(step: dict) -> bool:
+    if "done" in step:
+        return bool(step["done"])
+    return False
 
 
 def _env(name: str, default: str = "") -> str:
@@ -141,7 +172,9 @@ def _env(name: str, default: str = "") -> str:
     return default
 
 
-def _json_text(content: str) -> str:
+def _json_text(content: object) -> str:
+    if not isinstance(content, str):
+        raise AgentFailure()
     text = content.strip()
     if not text.startswith("```"):
         return text
@@ -157,7 +190,6 @@ def _accepted(parsed: object, steps: list[dict]) -> dict:
     try:
         order = parsed["order"]
         reason = parsed["reason"]
-        task = parsed["task"]
     except KeyError:
         raise AgentFailure() from None
     if not isinstance(order, list) or not order:
@@ -169,6 +201,24 @@ def _accepted(parsed: object, steps: list[dict]) -> dict:
         raise AgentFailure()
     if not isinstance(reason, str) or not reason.strip():
         raise AgentFailure()
+    done = {step["id"] for step in steps if _is_done(step)}
+    first_open = next((skill_id for skill_id in order if skill_id not in done), None)
+    if first_open is None:
+        return {"order": order, "reason": reason.strip(), "task": "", "task_skill_id": 0}
+    try:
+        task = parsed["task"]
+        task_skill_id = parsed["task_skill_id"]
+    except KeyError:
+        raise AgentFailure() from None
+    if isinstance(task_skill_id, bool) or not isinstance(task_skill_id, int):
+        raise AgentFailure()
+    if task_skill_id != first_open:
+        raise AgentFailure()
     if not isinstance(task, str) or not task.strip():
         raise AgentFailure()
-    return {"order": order, "reason": reason.strip(), "task": task.strip()}
+    return {
+        "order": order,
+        "reason": reason.strip(),
+        "task": task.strip(),
+        "task_skill_id": task_skill_id,
+    }
