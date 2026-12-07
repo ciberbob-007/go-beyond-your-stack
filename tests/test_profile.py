@@ -1,0 +1,71 @@
+from fastapi.testclient import TestClient
+
+from app.db import load_skills
+from app.main import app
+from app.profile import DEMO_EXPERIENCE, DEMO_GOAL
+
+
+def _id(name: str) -> int:
+    return next(skill["id"] for skill in load_skills() if skill["name"] == name)
+
+
+def test_demo_profile_persists_and_gap_edits_survive_a_resave(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "profile.db"))
+    with TestClient(app) as client:
+        first = client.post("/demo")
+        assert first.status_code == 200
+        assert DEMO_EXPERIENCE in first.text
+        assert DEMO_GOAL in first.text
+        assert 'id="profile-skills"' in first.text
+        for name in ("JavaScript", "TypeScript", "Node.js", "React.js", "SQL", "Git"):
+            assert f'data-skill="{name}"' in first.text
+        for name in ("Python", "FastAPI", "PostgreSQL", "Docker", "REST API", "API"):
+            assert f'data-skill="{name}"' in first.text.split('id="gap"', 1)[1]
+
+        reloaded = client.get("/")
+        assert DEMO_GOAL in reloaded.text
+
+        without_docker = client.post(f"/gap/{_id('Docker')}/remove")
+        gap = without_docker.text.split('id="gap"', 1)[1]
+        assert 'data-skill="Docker"' not in gap
+        assert 'data-skill="Python"' in gap
+
+        with_kubernetes = client.post("/gap", data={"skill_id": _id("Kubernetes")})
+        gap = with_kubernetes.text.split('id="gap"', 1)[1]
+        assert 'data-skill="Kubernetes"' in gap
+
+        saved = client.post(
+            "/profile",
+            data={
+                "experience": DEMO_EXPERIENCE,
+                "goal_type": "project",
+                "goal_text": DEMO_GOAL,
+            },
+        )
+        gap = saved.text.split('id="gap"', 1)[1]
+        assert 'data-skill="Docker"' not in gap
+        assert 'data-skill="Kubernetes"' in gap
+
+        updated = client.post(
+            "/profile/skills",
+            data={"skill_id": _id("TypeScript"), "level": 5, "years": 6},
+        )
+        profile = updated.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+        assert "TypeScript" in profile
+        assert "level 5" in profile
+        assert "6 years" in profile
+
+        removed = client.post(f"/profile/skills/{_id('Git')}/remove")
+        profile = removed.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+        assert 'data-skill="Git"' not in profile
+
+
+def test_unknown_skill_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "reject.db"))
+    with TestClient(app) as client:
+        response = client.post(
+            "/profile/skills",
+            data={"skill_id": 999999, "level": 3, "years": 1},
+            follow_redirects=False,
+        )
+    assert response.status_code == 400

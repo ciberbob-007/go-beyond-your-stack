@@ -11,17 +11,93 @@
     <p class="eyebrow">Python · FastAPI · SQLite</p>
     <h1>Learning path</h1>
     <p class="lede">From the skills you already have to the role, project, or stack you want.</p>
-    <p class="stat">{{ count }} skills loaded, {{ root_count }} at the root of the graph.</p>
-    <ul class="roots">
-      {% for root in roots %}
-      <li>
-        <strong>{{ root.name }}</strong>
-        {% if root.children %}
-        <span>{{ root.children | join(", ") }}</span>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
+    <p class="stat">{{ count }} skills in the graph.</p>
+
+    <section class="panel" id="profile">
+      <div class="panel-head">
+        <h2>Profile</h2>
+        <form method="post" action="/demo">
+          <button class="secondary" type="submit">Load demo profile</button>
+        </form>
+      </div>
+
+      <form method="post" action="/profile" class="stack">
+        <label>
+          Experience
+          <textarea name="experience" rows="2">{{ experience }}</textarea>
+        </label>
+        <label>
+          Goal
+          <select name="goal_type">
+            <option value="role" {% if goal_type == "role" %}selected{% endif %}>Role</option>
+            <option value="project" {% if goal_type == "project" %}selected{% endif %}>Project</option>
+            <option value="stack" {% if goal_type == "stack" %}selected{% endif %}>Stack</option>
+          </select>
+        </label>
+        <label>
+          Where you want to get to
+          <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
+        </label>
+        <button type="submit">Save goal</button>
+      </form>
+
+      <h3>Skills you have</h3>
+      {% if profile_skills %}
+      <ul class="items" id="profile-skills">
+        {% for skill in profile_skills %}
+        <li data-skill="{{ skill.name }}">
+          <span><strong>{{ skill.name }}</strong> · level {{ skill.level }} · {{ skill.years }} years</span>
+          <form method="post" action="/profile/skills/{{ skill.id }}/remove">
+            <button class="quiet" type="submit">Remove</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No skills yet. Add one, or load the demo.</p>
+      {% endif %}
+
+      <form method="post" action="/profile/skills" class="inline">
+        <select name="skill_id" aria-label="Skill">
+          {% for skill in all_skills %}
+          <option value="{{ skill.id }}">{{ skill.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="level" type="number" min="1" max="5" value="3" aria-label="Level" required>
+        <input name="years" type="number" min="0" step="0.5" value="1" aria-label="Years" required>
+        <button type="submit">Add skill</button>
+      </form>
+    </section>
+
+    <section class="panel" id="gap">
+      <h2>Gap</h2>
+      <p class="hint">Level 3 or higher counts as known. A skill named in the goal is included, and so are parent skills you have not reached yet.</p>
+      {% if gap %}
+      <ul class="items" id="gap-list">
+        {% for skill in gap %}
+        <li data-skill="{{ skill.name }}">
+          <span><strong>{{ skill.name }}</strong> <em>{{ skill.reason }}</em></span>
+          <form method="post" action="/gap/{{ skill.id }}/remove">
+            <button class="quiet" type="submit">Remove</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif goal_text %}
+      <p class="empty">Nothing in the gap. Name a skill from the graph in the goal, or add one here.</p>
+      {% else %}
+      <p class="empty">Save a goal to see the gap.</p>
+      {% endif %}
+
+      <form method="post" action="/gap" class="inline">
+        <select name="skill_id" aria-label="Skill to add to the gap">
+          {% for skill in all_skills %}
+          <option value="{{ skill.id }}">{{ skill.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Add to gap</button>
+      </form>
+    </section>
   </main>
 </body>
 </html>

@@ -1,0 +1,213 @@
+"""The one local profile: skills, experience, and a goal."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from app.gap import gap_for
+
+DEMO_GOAL = "Publish a Python REST API with FastAPI, PostgreSQL, and Docker"
+DEMO_EXPERIENCE = "4 years building web applications"
+DEMO_SKILLS = (
+    ("JavaScript", 4, 4),
+    ("TypeScript", 4, 3),
+    ("Node.js", 4, 3),
+    ("React.js", 3, 2),
+    ("SQL", 3, 3),
+    ("Git", 4, 4),
+)
+
+
+def save_goal(
+    connection: sqlite3.Connection,
+    experience: str,
+    goal_type: str,
+    goal_text: str,
+) -> int:
+    profile_id = ensure_profile(connection)
+    connection.execute(
+        """
+        UPDATE profiles
+        SET experience = ?, goal_type = ?, goal_text = ?
+        WHERE id = ?
+        """,
+        (experience, goal_type, goal_text, profile_id),
+    )
+    connection.commit()
+    return profile_id
+
+
+def upsert_skill(
+    connection: sqlite3.Connection,
+    skill_id: int,
+    level: int,
+    years: float,
+) -> None:
+    if level < 1 or level > 5:
+        raise ValueError("Level must be from 1 to 5")
+    if years < 0:
+        raise ValueError("Years cannot be negative")
+    _require_skill(connection, skill_id)
+    profile_id = ensure_profile(connection)
+    connection.execute(
+        """
+        INSERT INTO profile_skills (profile_id, skill_id, level, years)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT (profile_id, skill_id)
+        DO UPDATE SET level = excluded.level, years = excluded.years
+        """,
+        (profile_id, skill_id, level, years),
+    )
+    connection.commit()
+
+
+def remove_skill(connection: sqlite3.Connection, skill_id: int) -> None:
+    profile = _profile_row(connection)
+    if profile is None:
+        return
+    connection.execute(
+        "DELETE FROM profile_skills WHERE profile_id = ? AND skill_id = ?",
+        (profile["id"], skill_id),
+    )
+    connection.commit()
+
+
+def set_override(connection: sqlite3.Connection, skill_id: int, action: str) -> None:
+    if action not in {"add", "remove"}:
+        raise ValueError("Unknown gap action")
+    _require_skill(connection, skill_id)
+    profile_id = ensure_profile(connection)
+    connection.execute(
+        """
+        INSERT INTO gap_overrides (profile_id, skill_id, action)
+        VALUES (?, ?, ?)
+        ON CONFLICT (profile_id, skill_id)
+        DO UPDATE SET action = excluded.action
+        """,
+        (profile_id, skill_id, action),
+    )
+    connection.commit()
+
+
+def load_demo(connection: sqlite3.Connection) -> None:
+    profile_id = ensure_profile(connection)
+    connection.execute(
+        """
+        UPDATE profiles
+        SET experience = ?, goal_type = 'project', goal_text = ?
+        WHERE id = ?
+        """,
+        (DEMO_EXPERIENCE, DEMO_GOAL, profile_id),
+    )
+    connection.execute("DELETE FROM profile_skills WHERE profile_id = ?", (profile_id,))
+    connection.execute("DELETE FROM gap_overrides WHERE profile_id = ?", (profile_id,))
+    for name, level, years in DEMO_SKILLS:
+        row = connection.execute(
+            "SELECT id FROM skills WHERE name = ?",
+            (name,),
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Demo skill {name} is not in the graph")
+        connection.execute(
+            """
+            INSERT INTO profile_skills (profile_id, skill_id, level, years)
+            VALUES (?, ?, ?, ?)
+            """,
+            (profile_id, row["id"], level, years),
+        )
+    connection.commit()
+
+
+def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
+    all_skills = [
+        {"id": row["id"], "name": row["name"]}
+        for row in connection.execute("SELECT id, name FROM skills ORDER BY name")
+    ]
+    profile = _profile_row(connection)
+    if profile is None:
+        return {
+            "count": skill_count,
+            "experience": "",
+            "goal_type": "project",
+            "goal_text": "",
+            "profile_skills": [],
+            "gap": [],
+            "all_skills": all_skills,
+        }
+
+    held = connection.execute(
+        """
+        SELECT skills.id AS id, skills.name AS name,
+               profile_skills.level AS level, profile_skills.years AS years
+        FROM profile_skills
+        JOIN skills ON skills.id = profile_skills.skill_id
+        WHERE profile_skills.profile_id = ?
+        ORDER BY skills.name
+        """,
+        (profile["id"],),
+    ).fetchall()
+    levels = {row["id"]: row["level"] for row in held}
+    overrides = connection.execute(
+        "SELECT skill_id, action FROM gap_overrides WHERE profile_id = ?",
+        (profile["id"],),
+    ).fetchall()
+    graph = [
+        {"id": row["id"], "name": row["name"], "parent_id": row["parent_id"]}
+        for row in connection.execute("SELECT id, name, parent_id FROM skills")
+    ]
+    gap = gap_for(
+        profile["goal_text"],
+        graph,
+        levels,
+        {row["skill_id"] for row in overrides if row["action"] == "remove"},
+        {row["skill_id"] for row in overrides if row["action"] == "add"},
+    )
+    return {
+        "count": skill_count,
+        "experience": profile["experience"],
+        "goal_type": profile["goal_type"],
+        "goal_text": profile["goal_text"],
+        "profile_skills": [
+            {
+                "id": row["id"],
+                "name": row["name"],
+                "level": row["level"],
+                "years": _format_years(row["years"]),
+            }
+            for row in held
+        ],
+        "gap": gap,
+        "all_skills": all_skills,
+    }
+
+
+def ensure_profile(connection: sqlite3.Connection) -> int:
+    profile = _profile_row(connection)
+    if profile is not None:
+        return profile["id"]
+    cursor = connection.execute(
+        """
+        INSERT INTO profiles (experience, goal_type, goal_text)
+        VALUES ('', 'project', '')
+        """
+    )
+    connection.commit()
+    return int(cursor.lastrowid)
+
+
+def _profile_row(connection: sqlite3.Connection) -> sqlite3.Row | None:
+    return connection.execute(
+        "SELECT id, experience, goal_type, goal_text FROM profiles ORDER BY id LIMIT 1"
+    ).fetchone()
+
+
+def _require_skill(connection: sqlite3.Connection, skill_id: int) -> None:
+    row = connection.execute("SELECT id FROM skills WHERE id = ?", (skill_id,)).fetchone()
+    if row is None:
+        raise ValueError("Unknown skill")
+
+
+def _format_years(years: float) -> str:
+    if float(years).is_integer():
+        return str(int(years))
+    return f"{years:g}"

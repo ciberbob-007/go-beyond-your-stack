@@ -56,13 +56,35 @@ def connect():
 
 
 def init_db(connection: sqlite3.Connection) -> None:
-    connection.execute(
+    connection.executescript(
         """
         CREATE TABLE IF NOT EXISTS skills (
             id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
             parent_id INTEGER REFERENCES skills(id)
-        )
+        );
+
+        CREATE TABLE IF NOT EXISTS profiles (
+            id INTEGER PRIMARY KEY,
+            experience TEXT NOT NULL DEFAULT '',
+            goal_type TEXT NOT NULL CHECK (goal_type IN ('role', 'project', 'stack')),
+            goal_text TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE TABLE IF NOT EXISTS profile_skills (
+            profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            skill_id INTEGER NOT NULL REFERENCES skills(id),
+            level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 5),
+            years REAL NOT NULL CHECK (years >= 0),
+            PRIMARY KEY (profile_id, skill_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS gap_overrides (
+            profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            skill_id INTEGER NOT NULL REFERENCES skills(id),
+            action TEXT NOT NULL CHECK (action IN ('add', 'remove')),
+            PRIMARY KEY (profile_id, skill_id)
+        );
         """
     )
     connection.commit()

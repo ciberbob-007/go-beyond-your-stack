@@ -3,15 +3,17 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import connect, import_skills, init_db, load_skills, skill_stats
+from app.profile import load_demo, page_context, remove_skill, save_goal, set_override, upsert_skill
 
 APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
+GOAL_TYPES = {"role", "project", "stack"}
 
 
 @asynccontextmanager
@@ -26,16 +28,74 @@ app = FastAPI(title="Learning path", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
 
+def _home_context(connection) -> dict:
+    stats = skill_stats(connection)
+    return page_context(connection, stats["count"])
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     with connect() as connection:
-        stats = skill_stats(connection)
-    return templates.TemplateResponse(
-        request,
-        "index.html",
-        {
-            "count": stats["count"],
-            "root_count": stats["root_count"],
-            "roots": stats["roots"],
-        },
-    )
+        context = _home_context(connection)
+    return templates.TemplateResponse(request, "index.html", context)
+
+
+@app.post("/profile")
+def update_profile(
+    experience: str = Form(""),
+    goal_type: str = Form(...),
+    goal_text: str = Form(""),
+):
+    if goal_type not in GOAL_TYPES:
+        raise HTTPException(status_code=400, detail="Unknown goal type")
+    with connect() as connection:
+        save_goal(connection, experience.strip(), goal_type, goal_text.strip())
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/profile/skills")
+def add_profile_skill(
+    skill_id: int = Form(...),
+    level: int = Form(...),
+    years: float = Form(...),
+):
+    with connect() as connection:
+        try:
+            upsert_skill(connection, skill_id, level, years)
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/profile/skills/{skill_id}/remove")
+def remove_profile_skill(skill_id: int):
+    with connect() as connection:
+        remove_skill(connection, skill_id)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/gap")
+def add_gap_skill(skill_id: int = Form(...)):
+    with connect() as connection:
+        try:
+            set_override(connection, skill_id, "add")
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/gap/{skill_id}/remove")
+def remove_gap_skill(skill_id: int):
+    with connect() as connection:
+        try:
+            set_override(connection, skill_id, "remove")
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/demo")
+def demo():
+    with connect() as connection:
+        load_demo(connection)
+    return RedirectResponse("/", status_code=303)

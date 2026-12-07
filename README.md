@@ -34,12 +34,12 @@ uv run pytest
 
 ## Where this is
 
-The page loads the skill graph. Still to build, and to show on screen in the demo:
+The page loads the skill graph, stores one local profile, and shows the gap for the goal. A skill at level 3 or above counts as known. Skills named in the goal are required, and so are parent skills below that level. Add and remove on the gap are kept when the goal is saved again.
+
+Still to build, and to show on screen in the demo:
 
 | Capability | It must |
 |---|---|
-| Skill profile | Store skills, levels, experience, and a goal (a role, a project, or a new stack). |
-| Gap analysis | List the skills missing for the goal, starting from the skill graph. Skills can be added or removed. |
 | Learning path | Show the path to the missing skills. |
 | Progress check | Tell when a step is done, what comes next, and what happens if the path changes. |
 | Agent feature | An LLM does real work in the service, and the service still responds when that call fails. |
