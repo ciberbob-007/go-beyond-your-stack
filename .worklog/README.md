@@ -88,7 +88,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** One row per finished skill, keyed by profile and skill. The next step is the first step on the current path that has no row. A skill that leaves the path disappears from the page. A skill that stays, or comes back, keeps the mark. A new skill enters in graph order, unmarked.
 - **Why:** Positions move when the gap changes, so a position would point at a different skill. Trade-off: a finished skill that leaves the path keeps a hidden row until it returns.
 - **Agent's role:** I asked for progress that survives a gap edit. The agent stored one row per skill and derived the next step from the current path. I checked that marking Python done still leaves API as next, and that removing Docker drops that step without clearing API or Python.
-- **Commits:**
+- **Commits:** `bcc016e`
 - **Looking back:** Too early to revisit. The model that reorders the path has to keep these marks.
 
 ## Anything else
