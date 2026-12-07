@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from app.db import load_skills
@@ -79,6 +81,27 @@ def test_known_fastapi_still_shows_python_on_the_page(tmp_path, monkeypatch):
     assert 'data-skill="Python"' in gap
     assert 'data-skill="FastAPI"' not in gap
     assert "Comes before FastAPI" in gap
+
+
+def test_demo_path_is_on_the_page_and_an_empty_gap_says_so(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "path.db"))
+    with TestClient(app) as client:
+        empty = client.get("/")
+        assert "The path is empty." in empty.text
+
+        demo = client.post("/demo")
+        path = demo.text.split('id="path"', 1)[1]
+        names = re.findall(r'data-skill="([^"]+)"', path)
+        assert names == [
+            "API",
+            "Docker",
+            "Python",
+            "FastAPI",
+            "PostgreSQL",
+            "REST API",
+        ]
+        assert path.count('data-minutes="135"') == 6
+        assert "The path is empty." not in path
 
 
 def test_unknown_skill_is_rejected(tmp_path, monkeypatch):

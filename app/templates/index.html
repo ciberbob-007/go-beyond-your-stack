@@ -98,6 +98,23 @@
         <button type="submit">Add to gap</button>
       </form>
     </section>
+
+    <section class="panel" id="path">
+      <h2>Path</h2>
+      <p class="hint">Parents come first. A step takes 45 minutes for each level still short of 3, and at least 20 minutes.</p>
+      {% if path %}
+      <ol class="path" id="path-list">
+        {% for step in path %}
+        <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}">
+          <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em></span>
+          <span class="minutes">{{ step.minutes }} min</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="empty" id="path-empty">The path is empty.</p>
+      {% endif %}
+    </section>
   </main>
 </body>
 </html>
