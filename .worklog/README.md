@@ -100,7 +100,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The page is built from SQLite first. A separate action asks the model to reorder the current path and to name one task for the first step. The reply is accepted only when its ids are exactly the current path. Anything else, including a missing key and the simulate button, raises the same failure and the page shows the graph order with the notice "agent unavailable". The key is read from the environment.
 - **Why:** The model can argue about order without becoming a second source of skills. The demo can show the failure on purpose, through the same handler as a real outage. Trade-off: the model cannot add a skill the goal did not already require.
 - **Agent's role:** I asked for a reorder that stays inside the gap and a page that still works when the call fails. The agent kept the graph order as the fallback and used one failure handler for a bad response and the simulate button. I checked a reversed demo path with a task, then the simulate button returning API first and the notice.
-- **Commits:** `4c10f18`
+- **Commits:** `4c10f18`, `ba3b2e3`
 - **Looking back:** Too early to revisit. Shortening a step when a nearby skill is already strong is the remaining story.
 
 ## Anything else
