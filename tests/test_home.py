@@ -11,3 +11,5 @@ def test_home_shows_the_loaded_graph(tmp_path, monkeypatch):
     assert "100 skills in the graph" in response.text
     assert "JavaScript" in response.text
     assert "FastAPI" in response.text
+    assert "Example: SQL at level 3 for 3 years." in response.text
+    assert "Example: add Kubernetes, or remove Docker." in response.text

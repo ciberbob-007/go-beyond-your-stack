@@ -99,8 +99,12 @@ h3 {
 }
 
 .inline {
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
+}
+
+.inline input[type="number"] {
+  width: 5.5rem;
 }
 
 label {
