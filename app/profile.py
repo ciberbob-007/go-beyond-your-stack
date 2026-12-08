@@ -92,6 +92,27 @@ def set_override(connection: sqlite3.Connection, skill_id: int, action: str) -> 
     connection.commit()
 
 
+def clear_evaluation(connection: sqlite3.Connection) -> None:
+    """Drop the question and its answer. Skills and experience stay."""
+    profile = _profile_row(connection)
+    if profile is None:
+        return
+    profile_id = profile["id"]
+    connection.execute(
+        "UPDATE profiles SET goal_text = ? WHERE id = ?",
+        ("", profile_id),
+    )
+    connection.execute(
+        "DELETE FROM gap_overrides WHERE profile_id = ?",
+        (profile_id,),
+    )
+    connection.execute(
+        "DELETE FROM progress WHERE profile_id = ?",
+        (profile_id,),
+    )
+    clear_plan(connection, profile_id)
+
+
 def load_demo(connection: sqlite3.Connection) -> None:
     profile_id = ensure_profile(connection)
     connection.execute(
