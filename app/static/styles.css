@@ -204,6 +204,10 @@ button.quiet {
   margin-left: 0.4rem;
 }
 
+.path em.shorter {
+  color: var(--accent);
+}
+
 .minutes {
   color: var(--accent);
   white-space: nowrap;
@@ -213,4 +217,25 @@ button.quiet {
   color: var(--accent);
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 0.85rem;
+}
+
+.notice {
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e0b44f;
+  border-radius: 0.4rem;
+  background: #fff8e6;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.agent-copy {
+  margin: 0.75rem 0 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
