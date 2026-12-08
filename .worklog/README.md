@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Clear removes the experience note, the entered skills, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". The 100-skill graph stays in the dropdowns. Clear does not call the model.
 - **Why:** Another question should start from the same empty page as the first visit. Keeping the skills made the next evaluation look like the previous one. Trade-off: the skills have to be entered again, or the demo loaded again.
 - **Agent's role:** I asked for a reset after an evaluation. The agent dropped the experience, the entered skills, the question, the overrides, the progress, and the model answer. I checked that Clear leaves the page with no skills, an empty experience field, and an empty path, and that it does not call the model.
-- **Commits:** `38bf38d`, `c44e799`
+- **Commits:** `38bf38d`, `c44e799`, `6babef6`
 - **Looking back:** Too early to revisit.
 
 ## Anything else
