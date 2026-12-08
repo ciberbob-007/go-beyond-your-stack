@@ -115,15 +115,15 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `6fee11a`
 - **Looking back:** Too early to revisit.
 
-### D7. Clear the question and keep the skills
+### D7. Clear the evaluation back to an empty page
 
 - **When:** day 5
 - **Area:** interface
-- **Context:** After a goal and a model answer, the page has no way to start another question. Load demo replaces the skills. A new goal leaves the old answer, the added gap skills, and the done marks in place.
-- **Options considered:** Clear only the model answer and keep the goal. Wipe the skills as well.
-- **Choice:** Clear removes the experience note, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". Skills stay. The skill graph stays. Clear does not call the model.
-- **Why:** The skills are the slow part to type again. The experience note and the goal are the question, so both start empty. Trade-off: a finished step does not carry into the next goal.
-- **Agent's role:** I asked for a reset after an evaluation. The agent kept the skills and dropped the experience, the question, the overrides, the progress, and the model answer. I checked that Clear leaves JavaScript in place, empties the experience field and the path, and does not call the model.
+- **Context:** After a goal and a model answer, the page has no way to start another question. Load demo replaces the profile. A new goal leaves the old answer, the added gap skills, and the done marks in place.
+- **Options considered:** Clear only the model answer and keep the goal. Keep the entered skills so they do not have to be typed again.
+- **Choice:** Clear removes the experience note, the entered skills, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". The 100-skill graph stays in the dropdowns. Clear does not call the model.
+- **Why:** Another question should start from the same empty page as the first visit. Keeping the skills made the next evaluation look like the previous one. Trade-off: the skills have to be entered again, or the demo loaded again.
+- **Agent's role:** I asked for a reset after an evaluation. The agent dropped the experience, the entered skills, the question, the overrides, the progress, and the model answer. I checked that Clear leaves the page with no skills, an empty experience field, and an empty path, and that it does not call the model.
 - **Commits:** `3a59535`, `db31d5a`
 - **Looking back:** Too early to revisit.
 
