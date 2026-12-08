@@ -136,9 +136,17 @@
           <input type="hidden" name="simulate" value="1">
           <button class="secondary" type="submit">Simulate a failed model call</button>
         </form>
+        <form method="post" action="/path/clear">
+          <button class="secondary" type="submit">Clear</button>
+        </form>
       </div>
       {% else %}
       <p class="empty" id="path-empty">The path is empty.</p>
+      {% if goal_text or agent_reason or agent_task or agent_notice %}
+      <form method="post" action="/path/clear">
+        <button class="secondary" type="submit">Clear</button>
+      </form>
+      {% endif %}
       {% endif %}
     </section>
   </main>

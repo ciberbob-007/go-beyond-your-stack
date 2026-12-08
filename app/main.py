@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from app.agent import NOTICE, AgentFailure, propose, save_plan
 from app.db import connect, import_skills, init_db, load_skills, skill_stats
 from app.profile import (
+    clear_evaluation,
     ensure_profile,
     load_demo,
     page_context,
@@ -123,6 +124,13 @@ def reshape_path(simulate: str = Form("")):
                 result["task_skill_id"],
                 "",
             )
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/path/clear")
+def clear_path():
+    with connect() as connection:
+        clear_evaluation(connection)
     return RedirectResponse("/", status_code=303)
 
 
