@@ -127,6 +127,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `3a59535`, `db31d5a`, `885993e`
 - **Looking back:** Too early to revisit.
 
+### D8. Name level, years, and the gap on the page
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** The skill form shows two bare numbers. Level 3 is the line between known and missing, and years is how long the skill has been used. The gap hint names the rule and not an example.
+- **Options considered:** Leave the numbers with only an accessible name. Explain the scale in the work log and not on the page.
+- **Choice:** The form labels the fields Skill, Level, and Years. The page says level runs from 1 (just started) to 5 (could teach it), that level 3 or higher stays out of the gap, and that years is time spent with the skill. The gap uses the demo goal as the example: API is added because REST API sits under it, and SQL at level 3 stays out. Adding or removing a skill names Kubernetes and Docker.
+- **Why:** A person can fill the form without guessing which number is which. The example is the same story the demo button loads. Trade-off: the page is a few lines longer.
+- **Agent's role:** I asked for a hint on level, years, and the gap, with an example. The agent wrote the labels and the two examples on the page. I checked that the empty page shows both examples and that the fields read Skill, Level, and Years.
+- **Commits:** pending
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
