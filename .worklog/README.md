@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | UI, one page served by the app |
 | Coding agent(s) and model(s) | Cursor, Grok 4.7 |
 | LLM used in the agent feature | OpenAI-compatible chat completions. The key is `LLM_API_KEY` in the environment. The model defaults to gpt-4o-mini. |
-| Extensions built, if any | |
+| Extensions built, if any | A step is shorter when its parent or a sibling is already level 3 or higher. The step stays on the path. |
 
 ## Decisions
 
@@ -102,6 +102,18 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I asked for a reorder that stays inside the gap and a page that still works when the call fails. The agent kept the graph order as the fallback and used one failure handler for a bad response and the simulate button. I checked a reversed demo path with a task, then the simulate button returning API first and the notice.
 - **Commits:** `4c10f18`, `ba3b2e3`
 - **Looking back:** Too early to revisit. Shortening a step when a nearby skill is already strong is the remaining story.
+
+### D6. Shorten a step when a parent or a sibling is already known
+
+- **When:** day 4
+- **Area:** data
+- **Context:** The path times every missing level the same way. A person who already knows SQL should not spend the full block on PostgreSQL, and the step still has to stay on the path.
+- **Options considered:** Drop the step when a nearby skill is known. Shorten every root because some other root is known.
+- **Choice:** If the parent is level 3 or higher, the step takes half the time, and never under 20 minutes. If the parent is not known, a sibling under that same parent can do it. The page names the skill. A root has no parent here, so another root does not shorten it.
+- **Why:** PostgreSQL and SQL are the same branch, and the demo already has SQL at level 3. Dropping the step would hide work that is still new. Treating every root as a sibling would shorten Docker because Git is known. Trade-off: the cut is one half, not a judgment of how close the two skills are.
+- **Agent's role:** I asked for a shorter step that stays on the path and says why. The agent halved the minutes when a parent or a sibling is already known, and left roots alone. I checked the demo: PostgreSQL is 67 minutes because of SQL, and Docker stays at 135.
+- **Commits:** `6fee11a`
+- **Looking back:** Too early to revisit.
 
 ## Anything else
 

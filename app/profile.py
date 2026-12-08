@@ -170,7 +170,10 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         {row["skill_id"] for row in overrides if row["action"] == "remove"},
         {row["skill_id"] for row in overrides if row["action"] == "add"},
     )
-    path, next_step = apply_progress(learning_path(gap, levels), completed_ids(connection, profile["id"]))
+    path, next_step = apply_progress(
+        learning_path(gap, levels, graph),
+        completed_ids(connection, profile["id"]),
+    )
     path, agent_reason, agent_task, agent_notice = arrange(path, load_plan(connection, profile["id"]))
     next_step = next((step for step in path if not step["done"]), None)
     return {
