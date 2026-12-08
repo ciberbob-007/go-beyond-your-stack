@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.db import connect, import_skills, init_db, load_skills, skill_stats
 from app.profile import load_demo, page_context, remove_skill, save_goal, set_override, upsert_skill
+from app.progress import mark_done
 
 APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
@@ -89,6 +90,16 @@ def remove_gap_skill(skill_id: int):
     with connect() as connection:
         try:
             set_override(connection, skill_id, "remove")
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/path/{skill_id}/done")
+def complete_step(skill_id: int):
+    with connect() as connection:
+        try:
+            mark_done(connection, skill_id)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
     return RedirectResponse("/", status_code=303)

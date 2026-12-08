@@ -103,10 +103,18 @@
       <h2>Path</h2>
       <p class="hint">Parents come first. A step takes 45 minutes for each level still short of 3, and at least 20 minutes.</p>
       {% if path %}
+      <p id="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
       <ol class="path" id="path-list">
         {% for step in path %}
-        <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}">
+        <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
           <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em></span>
+          {% if step.done %}
+          <span class="done">Done</span>
+          {% else %}
+          <form method="post" action="/path/{{ step.id }}/done">
+            <button type="submit">Mark done</button>
+          </form>
+          {% endif %}
           <span class="minutes">{{ step.minutes }} min</span>
         </li>
         {% endfor %}

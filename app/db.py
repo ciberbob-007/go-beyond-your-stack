@@ -85,6 +85,12 @@ def init_db(connection: sqlite3.Connection) -> None:
             action TEXT NOT NULL CHECK (action IN ('add', 'remove')),
             PRIMARY KEY (profile_id, skill_id)
         );
+
+        CREATE TABLE IF NOT EXISTS progress (
+            profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            skill_id INTEGER NOT NULL REFERENCES skills(id),
+            PRIMARY KEY (profile_id, skill_id)
+        );
         """
     )
     connection.commit()

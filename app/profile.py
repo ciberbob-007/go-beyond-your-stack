@@ -6,6 +6,7 @@ import sqlite3
 
 from app.gap import gap_for
 from app.path import learning_path
+from app.progress import apply_progress, completed_ids
 
 DEMO_GOAL = "Publish a Python REST API with FastAPI, PostgreSQL, and Docker"
 DEMO_EXPERIENCE = "4 years building web applications"
@@ -134,6 +135,7 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
             "profile_skills": [],
             "gap": [],
             "path": [],
+            "next_step": None,
             "all_skills": all_skills,
         }
 
@@ -164,6 +166,7 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         {row["skill_id"] for row in overrides if row["action"] == "remove"},
         {row["skill_id"] for row in overrides if row["action"] == "add"},
     )
+    path, next_step = apply_progress(learning_path(gap, levels), completed_ids(connection, profile["id"]))
     return {
         "count": skill_count,
         "experience": profile["experience"],
@@ -179,7 +182,8 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
             for row in held
         ],
         "gap": gap,
-        "path": learning_path(gap, levels),
+        "path": path,
+        "next_step": next_step,
         "all_skills": all_skills,
     }
 
