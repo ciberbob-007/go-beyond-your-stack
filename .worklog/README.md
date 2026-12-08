@@ -121,9 +121,9 @@ The first command should list the commits for that decision. The second should s
 - **Area:** interface
 - **Context:** After a goal and a model answer, the page has no way to start another question. Load demo replaces the skills. A new goal leaves the old answer, the added gap skills, and the done marks in place.
 - **Options considered:** Clear only the model answer and keep the goal. Wipe the skills as well.
-- **Choice:** Clear removes the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". Experience and skills stay. The skill graph stays. Clear does not call the model.
-- **Why:** The skills are the slow part to type again. The goal is the question, so a new question should start from an empty path. Trade-off: a finished step does not carry into the next goal.
-- **Agent's role:** I asked for a reset after an evaluation. The agent kept the skills and dropped the question, the overrides, the progress, and the model answer. I checked that Clear leaves JavaScript in place, empties the path, and does not call the model.
+- **Choice:** Clear removes the experience note, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". Skills stay. The skill graph stays. Clear does not call the model.
+- **Why:** The skills are the slow part to type again. The experience note and the goal are the question, so both start empty. Trade-off: a finished step does not carry into the next goal.
+- **Agent's role:** I asked for a reset after an evaluation. The agent kept the skills and dropped the experience, the question, the overrides, the progress, and the model answer. I checked that Clear leaves JavaScript in place, empties the experience field and the path, and does not call the model.
 - **Commits:** `3a59535`
 - **Looking back:** Too early to revisit.
 

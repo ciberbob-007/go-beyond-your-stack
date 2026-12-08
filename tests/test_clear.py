@@ -83,7 +83,7 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
     assert 'action="/path/clear"' in asked.text
     assert cleared.status_code == 200
     assert 'name="goal_text" value=""' in cleared.text
-    assert "4 years building web applications" in cleared.text
+    assert '<textarea name="experience" rows="2"></textarea>' in cleared.text
     assert 'data-skill="JavaScript"' in _section(cleared.text, 'id="profile-skills"', 'id="gap"')
     assert 'id="gap-list"' not in cleared.text
     assert "Added by you" not in cleared.text

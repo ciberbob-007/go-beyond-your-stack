@@ -142,7 +142,7 @@
       </div>
       {% else %}
       <p class="empty" id="path-empty">The path is empty.</p>
-      {% if goal_text or agent_reason or agent_task or agent_notice %}
+      {% if experience or goal_text or agent_reason or agent_task or agent_notice %}
       <form method="post" action="/path/clear">
         <button class="secondary" type="submit">Clear</button>
       </form>
