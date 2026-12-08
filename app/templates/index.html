@@ -38,7 +38,13 @@
           Where you want to get to
           <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
         </label>
-        <button type="submit">Save goal</button>
+        <div class="label-line">
+          <button type="submit">Save goal</button>
+          <span class="tip">
+            <button type="button" class="tip-mark" aria-label="About save goal">?</button>
+            <span class="tip-text" role="tooltip">Saves the experience and the goal, then builds the gap and the path from skill names in the goal. The model is not called.</span>
+          </span>
+        </div>
       </form>
 
       <h3>Skills you have</h3>
@@ -58,20 +64,48 @@
       {% endif %}
 
       <form method="post" action="/profile/skills" class="inline">
-        <select name="skill_id" aria-label="Skill">
-          {% for skill in all_skills %}
-          <option value="{{ skill.id }}">{{ skill.name }}</option>
-          {% endfor %}
-        </select>
-        <input name="level" type="number" min="1" max="5" value="3" aria-label="Level" required>
-        <input name="years" type="number" min="0" step="0.5" value="1" aria-label="Years" required>
+        <div class="field">
+          <label for="skill-id">Skill</label>
+          <select id="skill-id" name="skill_id">
+            {% for skill in all_skills %}
+            <option value="{{ skill.id }}">{{ skill.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <span class="label-line">
+            <label for="skill-level">Level</label>
+            <span class="tip">
+              <button type="button" class="tip-mark" aria-label="About level">?</button>
+              <span class="tip-text" role="tooltip">From 1 (just started) to 5 (you could teach it). Level 3 or higher counts as known and stays out of the gap. Example: SQL at level 3 for 3 years.</span>
+            </span>
+          </span>
+          <input id="skill-level" name="level" type="number" min="1" max="5" value="3" required>
+        </div>
+        <div class="field">
+          <span class="label-line">
+            <label for="skill-years">Years</label>
+            <span class="tip">
+              <button type="button" class="tip-mark" aria-label="About years">?</button>
+              <span class="tip-text" role="tooltip">How long you have used this skill. Example: 3 years.</span>
+            </span>
+          </span>
+          <input id="skill-years" name="years" type="number" min="0" step="0.5" value="1" required>
+        </div>
         <button type="submit">Add skill</button>
       </form>
     </section>
 
     <section class="panel" id="gap">
-      <h2>Gap</h2>
-      <p class="hint">Level 3 or higher counts as known. A skill named in the goal is included, and so are parent skills you have not reached yet.</p>
+      <h2>
+        <span class="label-line">
+          Gap
+          <span class="tip">
+            <button type="button" class="tip-mark" aria-label="About the gap">?</button>
+            <span class="tip-text" role="tooltip">Skills named in the goal, plus a parent you have not reached. Example: a goal that names REST API also adds API. SQL at level 3 stays out.</span>
+          </span>
+        </span>
+      </h2>
       {% if gap %}
       <ul class="items" id="gap-list">
         {% for skill in gap %}
@@ -90,18 +124,34 @@
       {% endif %}
 
       <form method="post" action="/gap" class="inline">
-        <select name="skill_id" aria-label="Skill to add to the gap">
-          {% for skill in all_skills %}
-          <option value="{{ skill.id }}">{{ skill.name }}</option>
-          {% endfor %}
-        </select>
+        <div class="field">
+          <span class="label-line">
+            <label for="gap-skill">Skill to add</label>
+            <span class="tip">
+              <button type="button" class="tip-mark" aria-label="About adding a gap skill">?</button>
+              <span class="tip-text" role="tooltip">Puts a skill on the path even when the goal did not name it. Remove takes one off. Example: add Kubernetes, or remove Docker.</span>
+            </span>
+          </span>
+          <select id="gap-skill" name="skill_id">
+            {% for skill in all_skills %}
+            <option value="{{ skill.id }}">{{ skill.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
         <button type="submit">Add to gap</button>
       </form>
     </section>
 
     <section class="panel" id="path">
-      <h2>Path</h2>
-      <p class="hint">By default, parents come first. A model can reorder these same skills. A step takes 45 minutes for each level still short of 3, and at least 20 minutes.</p>
+      <h2>
+        <span class="label-line">
+          Path
+          <span class="tip">
+            <button type="button" class="tip-mark" aria-label="About the path">?</button>
+            <span class="tip-text" role="tooltip">Parents come first. Each level still short of 3 takes 45 minutes, and a step is at least 20 minutes. Ask the model only when you want another order.</span>
+          </span>
+        </span>
+      </h2>
       {% if agent_notice %}
       <p class="notice" id="agent-notice">{{ agent_notice }}</p>
       {% endif %}
@@ -129,16 +179,28 @@
         {% endfor %}
       </ol>
       <div class="actions">
-        <form method="post" action="/path/model">
+        <form method="post" action="/path/model" class="label-line">
           <button type="submit">Ask the model</button>
+          <span class="tip">
+            <button type="button" class="tip-mark" aria-label="About ask the model">?</button>
+            <span class="tip-text" role="tooltip">This is the only step that calls the model. It can reorder these same skills and name one task. It does not add skills.</span>
+          </span>
         </form>
         <form method="post" action="/path/model">
           <input type="hidden" name="simulate" value="1">
           <button class="secondary" type="submit">Simulate a failed model call</button>
         </form>
+        <form method="post" action="/path/clear">
+          <button class="secondary" type="submit">Clear</button>
+        </form>
       </div>
       {% else %}
       <p class="empty" id="path-empty">The path is empty.</p>
+      {% if experience or goal_text or profile_skills or agent_reason or agent_task or agent_notice %}
+      <form method="post" action="/path/clear">
+        <button class="secondary" type="submit">Clear</button>
+      </form>
+      {% endif %}
       {% endif %}
     </section>
   </main>

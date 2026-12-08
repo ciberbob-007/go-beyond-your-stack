@@ -99,17 +99,66 @@ h3 {
 }
 
 .inline {
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
 }
 
-label {
+.inline input[type="number"] {
+  width: 5.5rem;
+}
+
+label,
+.field {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 0.8rem;
   font-weight: 650;
+}
+
+.label-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+
+button.tip-mark {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.tip-text {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: calc(100% + 0.45rem);
+  width: min(16rem, 70vw);
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8rem;
+  font-weight: 450;
+  line-height: 1.4;
+}
+
+.tip:hover .tip-text,
+.tip:focus-within .tip-text {
+  display: block;
 }
 
 input,
