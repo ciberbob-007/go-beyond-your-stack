@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Clear removes the experience note, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". Skills stay. The skill graph stays. Clear does not call the model.
 - **Why:** The skills are the slow part to type again. The experience note and the goal are the question, so both start empty. Trade-off: a finished step does not carry into the next goal.
 - **Agent's role:** I asked for a reset after an evaluation. The agent kept the skills and dropped the experience, the question, the overrides, the progress, and the model answer. I checked that Clear leaves JavaScript in place, empties the experience field and the path, and does not call the model.
-- **Commits:** `38bf38d`
+- **Commits:** `38bf38d`, `c44e799`
 - **Looking back:** Too early to revisit.
 
 ## Anything else
