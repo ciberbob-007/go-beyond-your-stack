@@ -133,9 +133,9 @@ The first command should list the commits for that decision. The second should s
 - **Area:** interface
 - **Context:** The skill form shows two bare numbers. Level 3 is the line between known and missing, and years is how long the skill has been used. The gap hint names the rule and not an example.
 - **Options considered:** Leave the numbers with only an accessible name. Explain the scale in the work log and not on the page.
-- **Choice:** The form labels the fields Skill, Level, and Years. The page says level runs from 1 (just started) to 5 (could teach it), that level 3 or higher stays out of the gap, and that years is time spent with the skill. The gap uses the demo goal as the example: API is added because REST API sits under it, and SQL at level 3 stays out. Adding or removing a skill names Kubernetes and Docker.
-- **Why:** A person can fill the form without guessing which number is which. The example is the same story the demo button loads. Trade-off: the page is a few lines longer.
-- **Agent's role:** I asked for a hint on level, years, and the gap, with an example. The agent wrote the labels and the two examples on the page. I checked that the empty page shows both examples and that the fields read Skill, Level, and Years.
+- **Choice:** The form labels the fields Skill, Level, and Years. The longer explanation is a hover on a question mark, not a paragraph. Level runs from 1 (just started) to 5 (could teach it), and level 3 or higher stays out of the gap. Years is time spent with the skill. The gap hover uses the demo story: a goal that names REST API also adds API, and SQL at level 3 stays out. Save goal and Ask the model say what they do: the first builds the path without a model, and the second is the only model call.
+- **Why:** A person can fill the form without guessing which number is which, and the page stays short until they ask. Trade-off: the explanation is hidden until the pointer or the keyboard reaches the mark.
+- **Agent's role:** I asked for a hint on level, years, and the gap, with an example, and then for that hint to appear on hover. The agent put the labels on the fields and the examples in the hover. I checked that the empty page keeps both examples in the hover text and that the fields read Skill, Level, and Years.
 - **Commits:** `a708a3b`
 - **Looking back:** Too early to revisit.
 
