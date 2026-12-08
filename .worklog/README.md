@@ -136,7 +136,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The form labels the fields Skill, Level, and Years. The longer explanation is a hover on a question mark, not a paragraph. Level runs from 1 (just started) to 5 (could teach it), and level 3 or higher stays out of the gap. Years is time spent with the skill. The gap hover uses the demo story: a goal that names REST API also adds API, and SQL at level 3 stays out. Save goal and Ask the model say what they do: the first builds the path without a model, and the second is the only model call.
 - **Why:** A person can fill the form without guessing which number is which, and the page stays short until they ask. Trade-off: the explanation is hidden until the pointer or the keyboard reaches the mark.
 - **Agent's role:** I asked for a hint on level, years, and the gap, with an example, and then for that hint to appear on hover. The agent put the labels on the fields and the examples in the hover. I checked that the empty page keeps both examples in the hover text and that the fields read Skill, Level, and Years.
-- **Commits:** `a708a3b`
+- **Commits:** `a708a3b`, `eb6ec4c`
 - **Looking back:** Too early to revisit.
 
 ## Anything else
