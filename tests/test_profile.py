@@ -100,7 +100,8 @@ def test_demo_path_is_on_the_page_and_an_empty_gap_says_so(tmp_path, monkeypatch
             "PostgreSQL",
             "REST API",
         ]
-        assert path.count('data-minutes="135"') == 6
+        assert path.count('data-minutes="135"') == 5
+        assert 'data-skill="PostgreSQL"' in path and 'data-minutes="67"' in path
         assert "The path is empty." not in path
 
 

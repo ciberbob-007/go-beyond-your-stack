@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
+from app.agent import arrange, clear_plan, load_plan
 from app.gap import gap_for
 from app.path import learning_path
 from app.progress import apply_progress, completed_ids
@@ -117,7 +118,7 @@ def load_demo(connection: sqlite3.Connection) -> None:
             """,
             (profile_id, row["id"], level, years),
         )
-    connection.commit()
+    clear_plan(connection, profile_id)
 
 
 def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
@@ -136,6 +137,9 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
             "gap": [],
             "path": [],
             "next_step": None,
+            "agent_reason": "",
+            "agent_task": "",
+            "agent_notice": "",
             "all_skills": all_skills,
         }
 
@@ -166,7 +170,12 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         {row["skill_id"] for row in overrides if row["action"] == "remove"},
         {row["skill_id"] for row in overrides if row["action"] == "add"},
     )
-    path, next_step = apply_progress(learning_path(gap, levels), completed_ids(connection, profile["id"]))
+    path, next_step = apply_progress(
+        learning_path(gap, levels, graph),
+        completed_ids(connection, profile["id"]),
+    )
+    path, agent_reason, agent_task, agent_notice = arrange(path, load_plan(connection, profile["id"]))
+    next_step = next((step for step in path if not step["done"]), None)
     return {
         "count": skill_count,
         "experience": profile["experience"],
@@ -184,6 +193,9 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         "gap": gap,
         "path": path,
         "next_step": next_step,
+        "agent_reason": agent_reason,
+        "agent_task": agent_task,
+        "agent_notice": agent_notice,
         "all_skills": all_skills,
     }
 
