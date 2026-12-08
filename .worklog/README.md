@@ -115,6 +115,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `6fee11a`
 - **Looking back:** Too early to revisit.
 
+### D7. Clear the evaluation back to an empty page
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** After a goal and a model answer, the page has no way to start another question. Load demo replaces the profile. A new goal leaves the old answer, the added gap skills, and the done marks in place.
+- **Options considered:** Clear only the model answer and keep the goal. Keep the entered skills so they do not have to be typed again.
+- **Choice:** Clear removes the experience note, the entered skills, the goal text, the gap overrides, the done marks, and the stored model answer, including "agent unavailable". The 100-skill graph stays in the dropdowns. Clear does not call the model.
+- **Why:** Another question should start from the same empty page as the first visit. Keeping the skills made the next evaluation look like the previous one. Trade-off: the skills have to be entered again, or the demo loaded again.
+- **Agent's role:** I asked for a reset after an evaluation. The agent dropped the experience, the entered skills, the question, the overrides, the progress, and the model answer. I checked that Clear leaves the page with no skills, an empty experience field, and an empty path, and that it does not call the model.
+- **Commits:** `38bf38d`, `c44e799`, `6babef6`
+- **Looking back:** Too early to revisit.
+
+### D8. Name level, years, and the gap on the page
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** The skill form shows two bare numbers. Level 3 is the line between known and missing, and years is how long the skill has been used. The gap hint names the rule and not an example.
+- **Options considered:** Leave the numbers with only an accessible name. Explain the scale in the work log and not on the page.
+- **Choice:** The form labels the fields Skill, Level, and Years. The longer explanation is a hover on a question mark, not a paragraph. Level runs from 1 (just started) to 5 (could teach it), and level 3 or higher stays out of the gap. Years is time spent with the skill. The gap hover uses the demo story: a goal that names REST API also adds API, and SQL at level 3 stays out. Save goal and Ask the model say what they do: the first builds the path without a model, and the second is the only model call.
+- **Why:** A person can fill the form without guessing which number is which, and the page stays short until they ask. Trade-off: the explanation is hidden until the pointer or the keyboard reaches the mark.
+- **Agent's role:** I asked for a hint on level, years, and the gap, with an example, and then for that hint to appear on hover. The agent put the labels on the fields and the examples in the hover. I checked that the empty page keeps both examples in the hover text and that the fields read Skill, Level, and Years.
+- **Commits:** `079332e`, `43db9ad`
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
