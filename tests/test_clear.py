@@ -84,7 +84,8 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
     assert cleared.status_code == 200
     assert 'name="goal_text" value=""' in cleared.text
     assert '<textarea name="experience" rows="2"></textarea>' in cleared.text
-    assert 'data-skill="JavaScript"' in _section(cleared.text, 'id="profile-skills"', 'id="gap"')
+    assert 'id="profile-skills"' not in cleared.text
+    assert "No skills yet" in cleared.text
     assert 'id="gap-list"' not in cleared.text
     assert "Added by you" not in cleared.text
     assert "The path is empty." in cleared.text
@@ -111,7 +112,24 @@ def test_clear_removes_a_failed_model_answer(tmp_path, monkeypatch):
 
     assert "agent unavailable" not in cleared.text
     assert "The path is empty." in cleared.text
-    assert "JavaScript" in cleared.text
+    assert "No skills yet" in cleared.text
+    assert 'id="profile-skills"' not in cleared.text
+
+
+def test_clear_removes_skills_left_on_the_page(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "skills-only.db"))
+    with TestClient(app) as client:
+        client.post(
+            "/profile/skills",
+            data={"skill_id": _id("Git"), "level": 4, "years": 4},
+        )
+        offered = client.get("/")
+        cleared = client.post("/path/clear")
+
+    assert 'action="/path/clear"' in offered.text
+    assert 'data-skill="Git"' in _section(offered.text, 'id="profile-skills"', 'id="gap"')
+    assert "No skills yet" in cleared.text
+    assert 'id="profile-skills"' not in cleared.text
 
 
 def test_clear_on_an_empty_page_stays_empty(tmp_path, monkeypatch):

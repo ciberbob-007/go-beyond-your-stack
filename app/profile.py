@@ -93,7 +93,7 @@ def set_override(connection: sqlite3.Connection, skill_id: int, action: str) -> 
 
 
 def clear_evaluation(connection: sqlite3.Connection) -> None:
-    """Drop the question and its answer. Skills stay."""
+    """Drop the question, the answer, and the skills entered for it."""
     profile = _profile_row(connection)
     if profile is None:
         return
@@ -105,6 +105,10 @@ def clear_evaluation(connection: sqlite3.Connection) -> None:
         WHERE id = ?
         """,
         ("", "", profile_id),
+    )
+    connection.execute(
+        "DELETE FROM profile_skills WHERE profile_id = ?",
+        (profile_id,),
     )
     connection.execute(
         "DELETE FROM gap_overrides WHERE profile_id = ?",
