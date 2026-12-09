@@ -196,6 +196,17 @@
               </span>
             </span>
           </h2>
+          <div class="model-wait" id="model-wait">
+            <p class="next-step">Asking the model…</p>
+            <div class="path-skeleton" aria-hidden="true">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-bar"></span>
+              <span class="skeleton-block skeleton-row"></span>
+              <span class="skeleton-block skeleton-row"></span>
+              <span class="skeleton-block skeleton-row skeleton-row-short"></span>
+            </div>
+          </div>
+          <div class="path-body">
           {% if agent_notice %}
           <p class="notice" id="agent-notice">{{ agent_notice }}</p>
           {% endif %}
@@ -273,6 +284,7 @@
             </form>
           </div>
           {% endif %}
+          </div>
         </section>
         {% endif %}
       </div>
@@ -290,6 +302,24 @@
     bindDialog("open-gap", "gap-dialog", "close-gap");
     bindDialog("open-goal", "goal-dialog", "close-goal");
     bindDialog("open-reset", "reset-dialog", "close-reset");
+
+    let askingModel = false;
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (askingModel) {
+        event.preventDefault();
+        return;
+      }
+      if (form.getAttribute("action") !== "/path/model") return;
+      askingModel = true;
+      document.body.classList.add("is-waiting");
+      const path = document.getElementById("path");
+      if (path) path.setAttribute("aria-busy", "true");
+      document.querySelectorAll("button").forEach((button) => {
+        button.disabled = true;
+      });
+    }, true);
     {% if not goal_text %}
     document.getElementById("goal-dialog").showModal();
     {% endif %}

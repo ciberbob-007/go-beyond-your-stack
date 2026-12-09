@@ -1,5 +1,6 @@
 import http.client
 import json
+import re
 import urllib.error
 
 from fastapi.testclient import TestClient
@@ -56,7 +57,6 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        client.post(f"/path/{_id('Python')}/done")
         graph = client.get("/dashboard")
 
         def respond(request, timeout):
@@ -75,9 +75,12 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     assert f"Next task: {TASK}" in page.text
     assert "Next: REST API" in page.text
     assert 'id="agent-notice"' not in page.text
-    assert 'data-skill="Python"' in _path(page.text)
-    assert 'data-done="yes"' in _path(page.text)
     assert "local-demo-key" not in page.text
+    learned = moved.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+    gap = moved.text.split('id="gap"', 1)[1].split('id="path"', 1)[0]
+    assert 'data-skill="REST API"' in learned
+    assert 'data-skill="REST API"' not in gap
+    assert re.search(r'data-skill="REST API"[^>]*data-done="yes"', _path(moved.text))
     assert "Next: PostgreSQL" in moved.text
     assert 'id="agent-task"' not in moved.text
     assert REASON in moved.text

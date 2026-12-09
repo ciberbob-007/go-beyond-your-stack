@@ -104,6 +104,10 @@ def remove_skill(connection: sqlite3.Connection, skill_id: int) -> None:
         "DELETE FROM profile_skills WHERE profile_id = ? AND skill_id = ?",
         (profile["id"], skill_id),
     )
+    connection.execute(
+        "DELETE FROM progress WHERE profile_id = ? AND skill_id = ?",
+        (profile["id"], skill_id),
+    )
     connection.commit()
 
 
@@ -216,6 +220,9 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         (profile["id"],),
     ).fetchall()
     levels = {row["id"]: row["level"] for row in held}
+    done_ids = completed_ids(connection, profile["id"])
+    for skill_id in done_ids:
+        levels[skill_id] = max(levels.get(skill_id, 0), 3)
     overrides = connection.execute(
         "SELECT skill_id, action FROM gap_overrides WHERE profile_id = ?",
         (profile["id"],),
@@ -224,19 +231,44 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         {"id": row["id"], "name": row["name"], "parent_id": row["parent_id"]}
         for row in connection.execute("SELECT id, name, parent_id FROM skills")
     ]
+    removed = {row["skill_id"] for row in overrides if row["action"] == "remove"} | done_ids
+    added = {row["skill_id"] for row in overrides if row["action"] == "add"} - done_ids
     gap = gap_for(
         profile["goal_text"],
         graph,
         levels,
-        {row["skill_id"] for row in overrides if row["action"] == "remove"},
-        {row["skill_id"] for row in overrides if row["action"] == "add"},
+        removed,
+        added,
     )
+    path_gap = list(gap)
+    present = {item["id"] for item in path_gap}
+    parent_of = {skill["id"]: skill["parent_id"] for skill in graph}
+    by_id = {skill["id"]: skill for skill in graph}
+    for skill_id in done_ids:
+        if skill_id in present or skill_id not in by_id:
+            continue
+        path_gap.append(
+            {
+                "id": skill_id,
+                "name": by_id[skill_id]["name"],
+                "reason": "Learned",
+                "source": "done",
+                "depth": _skill_depth(skill_id, parent_of),
+            }
+        )
     path, next_step = apply_progress(
-        learning_path(gap, levels, graph),
-        completed_ids(connection, profile["id"]),
+        learning_path(path_gap, levels, graph),
+        done_ids,
     )
     path, agent_reason, agent_task, agent_notice = arrange(path, load_plan(connection, profile["id"]))
     next_step = next((step for step in path if not step["done"]), None)
+    known = {row["id"] for row in held}
+    held = list(held)
+    for skill_id in sorted(done_ids):
+        if skill_id in known or skill_id not in by_id:
+            continue
+        held.append({"id": skill_id, "name": by_id[skill_id]["name"], "level": 3, "years": 0})
+    held.sort(key=lambda row: row["name"].casefold())
     return {
         "count": skill_count,
         "experience": profile["experience"],
@@ -285,6 +317,16 @@ def _require_skill(connection: sqlite3.Connection, skill_id: int) -> None:
     row = connection.execute("SELECT id FROM skills WHERE id = ?", (skill_id,)).fetchone()
     if row is None:
         raise ValueError("Unknown skill")
+
+
+def _skill_depth(skill_id: int, parent_of: dict[int, int | None]) -> int:
+    depth = 0
+    seen: set[int] = set()
+    while parent_of.get(skill_id) is not None and skill_id not in seen:
+        seen.add(skill_id)
+        skill_id = parent_of[skill_id]
+        depth += 1
+    return depth
 
 
 def _format_years(years: float) -> str:
