@@ -69,7 +69,7 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
 
         monkeypatch.setattr("urllib.request.urlopen", explode)
         cleared = client.post("/path/clear")
-        empty = client.get("/dashboard")
+        empty = client.get("/dashboard?start=1")
         again = client.post(
             "/profile",
             data={
@@ -112,7 +112,7 @@ def test_clear_removes_a_failed_model_answer(tmp_path, monkeypatch):
         client.post("/demo")
         client.post("/path/model", data={"simulate": "1"})
         cleared = client.post("/path/clear")
-        board = client.get("/dashboard")
+        board = client.get("/dashboard?start=1")
 
     assert cleared.url.path == "/"
     assert "agent unavailable" not in cleared.text
@@ -131,7 +131,7 @@ def test_clear_removes_skills_left_on_the_page(tmp_path, monkeypatch):
         )
         offered = client.get("/dashboard")
         cleared = client.post("/path/clear")
-        board = client.get("/dashboard")
+        board = client.get("/dashboard?start=1")
 
     assert 'action="/path/clear"' in offered.text
     assert 'data-skill="Git"' in offered.text
@@ -146,7 +146,7 @@ def test_clear_on_an_empty_page_stays_empty(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "empty.db"))
     with TestClient(app) as client:
         page = client.post("/path/clear")
-        board = client.get("/dashboard")
+        board = client.get("/dashboard?start=1")
 
     assert page.status_code == 200
     assert page.url.path == "/"

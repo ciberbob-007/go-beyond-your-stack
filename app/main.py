@@ -44,16 +44,30 @@ def _home_context(connection) -> dict:
     return page_context(connection, stats["count"])
 
 
+def _profile_has_data(connection) -> bool:
+    row = connection.execute(
+        "SELECT goal_text, experience FROM profiles ORDER BY id LIMIT 1"
+    ).fetchone()
+    if row and (row["goal_text"].strip() or row["experience"].strip()):
+        return True
+    count = connection.execute("SELECT COUNT(*) AS n FROM profile_skills").fetchone()["n"]
+    return bool(count)
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     with connect() as connection:
+        if _profile_has_data(connection):
+            return RedirectResponse("/dashboard", status_code=302)
         count = skill_stats(connection)["count"]
     return templates.TemplateResponse(request, "landing.html", {"count": count})
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
-def dashboard(request: Request):
+def dashboard(request: Request, start: str = ""):
     with connect() as connection:
+        if start != "1" and not _profile_has_data(connection):
+            return RedirectResponse("/", status_code=302)
         context = _home_context(connection)
     return templates.TemplateResponse(request, "index.html", context)
 
