@@ -7,202 +7,322 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  {% include "_icons.html" %}
   <main>
-    <p class="eyebrow">Python · FastAPI · SQLite</p>
-    <h1>Learning path</h1>
-    <p class="lede">From the skills you already have to the role, project, or stack you want.</p>
-    <p class="stat">{{ count }} skills in the graph.</p>
-
-    <section class="panel" id="profile">
-      <div class="panel-head">
-        <h2>Profile</h2>
-        <form method="post" action="/demo">
-          <button class="secondary" type="submit">Load demo profile</button>
+    <header class="topbar">
+      <a class="wordmark" href="/">Learning path</a>
+      <button class="secondary" type="button" id="open-reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
+      <dialog id="reset-dialog" aria-labelledby="reset-dialog-title">
+        <form method="post" action="/path/clear" class="stack">
+          <div class="panel-head">
+            <h2 id="reset-dialog-title">Reset everything?</h2>
+            <button type="button" class="quiet icon-button" id="close-reset" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <p class="notice">This clears your skills, goal, gap, and path, and takes you back to the start.</p>
+          <button type="submit">Reset</button>
         </form>
-      </div>
+      </dialog>
+    </header>
 
-      <form method="post" action="/profile" class="stack">
-        <label>
-          Experience
-          <textarea name="experience" rows="2">{{ experience }}</textarea>
-        </label>
-        <label>
-          Goal
-          <select name="goal_type">
-            <option value="role" {% if goal_type == "role" %}selected{% endif %}>Role</option>
-            <option value="project" {% if goal_type == "project" %}selected{% endif %}>Project</option>
-            <option value="stack" {% if goal_type == "stack" %}selected{% endif %}>Stack</option>
-          </select>
-        </label>
-        <label>
-          Where you want to get to
-          <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
-        </label>
-        <div class="label-line">
-          <button type="submit">Save goal</button>
-          <span class="tip">
-            <button type="button" class="tip-mark" aria-label="About save goal">?</button>
-            <span class="tip-text" role="tooltip">Saves the experience and the goal, then builds the gap and the path from skill names in the goal. The model is not called.</span>
-          </span>
-        </div>
-      </form>
-
-      <h3>Skills you have</h3>
-      {% if profile_skills %}
-      <ul class="items" id="profile-skills">
-        {% for skill in profile_skills %}
-        <li data-skill="{{ skill.name }}">
-          <span><strong>{{ skill.name }}</strong> · level {{ skill.level }} · {{ skill.years }} years</span>
-          <form method="post" action="/profile/skills/{{ skill.id }}/remove">
-            <button class="quiet" type="submit">Remove</button>
-          </form>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="empty">No skills yet. Add one, or load the demo.</p>
-      {% endif %}
-
-      <form method="post" action="/profile/skills" class="inline">
-        <div class="field">
-          <label for="skill-id">Skill</label>
-          <select id="skill-id" name="skill_id">
-            {% for skill in all_skills %}
-            <option value="{{ skill.id }}">{{ skill.name }}</option>
+    <div class="dashboard">
+      <div class="column side">
+        <section class="panel" id="profile">
+          <div class="panel-head">
+            <h2>Skills you have</h2>
+            <button class="secondary" type="button" id="open-skill"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a skill</button>
+          </div>
+          <p class="rail-note">Each skill you add rebuilds the gap and the path.</p>
+          {% if profile_skills %}
+          <ul class="items" id="profile-skills">
+            {% for skill in profile_skills %}
+            <li data-skill="{{ skill.name }}">
+              <span class="item-copy">
+                <strong class="item-name">{{ skill.name }}</strong>
+                <span class="item-meta">level {{ skill.level }} · {{ skill.years }} years</span>
+              </span>
+              <form method="post" action="/profile/skills/{{ skill.id }}/remove">
+                <button class="quiet icon-button" type="submit" aria-label="Remove"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </form>
+            </li>
             {% endfor %}
-          </select>
-        </div>
-        <div class="field">
-          <span class="label-line">
-            <label for="skill-level">Level</label>
-            <span class="tip">
-              <button type="button" class="tip-mark" aria-label="About level">?</button>
-              <span class="tip-text" role="tooltip">From 1 (just started) to 5 (you could teach it). Level 3 or higher counts as known and stays out of the gap. Example: SQL at level 3 for 3 years.</span>
-            </span>
-          </span>
-          <input id="skill-level" name="level" type="number" min="1" max="5" value="3" required>
-        </div>
-        <div class="field">
-          <span class="label-line">
-            <label for="skill-years">Years</label>
-            <span class="tip">
-              <button type="button" class="tip-mark" aria-label="About years">?</button>
-              <span class="tip-text" role="tooltip">How long you have used this skill. Example: 3 years.</span>
-            </span>
-          </span>
-          <input id="skill-years" name="years" type="number" min="0" step="0.5" value="1" required>
-        </div>
-        <button type="submit">Add skill</button>
-      </form>
-    </section>
-
-    <section class="panel" id="gap">
-      <h2>
-        <span class="label-line">
-          Gap
-          <span class="tip">
-            <button type="button" class="tip-mark" aria-label="About the gap">?</button>
-            <span class="tip-text" role="tooltip">Skills named in the goal, plus a parent you have not reached. Example: a goal that names REST API also adds API. SQL at level 3 stays out.</span>
-          </span>
-        </span>
-      </h2>
-      {% if gap %}
-      <ul class="items" id="gap-list">
-        {% for skill in gap %}
-        <li data-skill="{{ skill.name }}">
-          <span><strong>{{ skill.name }}</strong> <em>{{ skill.reason }}</em></span>
-          <form method="post" action="/gap/{{ skill.id }}/remove">
-            <button class="quiet" type="submit">Remove</button>
-          </form>
-        </li>
-        {% endfor %}
-      </ul>
-      {% elif goal_text %}
-      <p class="empty">Nothing in the gap. Name a skill from the graph in the goal, or add one here.</p>
-      {% else %}
-      <p class="empty">Save a goal to see the gap.</p>
-      {% endif %}
-
-      <form method="post" action="/gap" class="inline">
-        <div class="field">
-          <span class="label-line">
-            <label for="gap-skill">Skill to add</label>
-            <span class="tip">
-              <button type="button" class="tip-mark" aria-label="About adding a gap skill">?</button>
-              <span class="tip-text" role="tooltip">Puts a skill on the path even when the goal did not name it. Remove takes one off. Example: add Kubernetes, or remove Docker.</span>
-            </span>
-          </span>
-          <select id="gap-skill" name="skill_id">
-            {% for skill in all_skills %}
-            <option value="{{ skill.id }}">{{ skill.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <button type="submit">Add to gap</button>
-      </form>
-    </section>
-
-    <section class="panel" id="path">
-      <h2>
-        <span class="label-line">
-          Path
-          <span class="tip">
-            <button type="button" class="tip-mark" aria-label="About the path">?</button>
-            <span class="tip-text" role="tooltip">Parents come first. Each level still short of 3 takes 45 minutes, and a step is at least 20 minutes. Ask the model only when you want another order.</span>
-          </span>
-        </span>
-      </h2>
-      {% if agent_notice %}
-      <p class="notice" id="agent-notice">{{ agent_notice }}</p>
-      {% endif %}
-      {% if agent_reason %}
-      <p class="agent-copy" id="agent-reason">{{ agent_reason }}</p>
-      {% endif %}
-      {% if agent_task %}
-      <p class="agent-copy" id="agent-task">Next task: {{ agent_task }}</p>
-      {% endif %}
-      {% if path %}
-      <p id="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
-      <ol class="path" id="path-list">
-        {% for step in path %}
-        <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
-          <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em>{% if step.note %} <em class="shorter">{{ step.note }}</em>{% endif %}</span>
-          {% if step.done %}
-          <span class="done">Done</span>
+          </ul>
           {% else %}
-          <form method="post" action="/path/{{ step.id }}/done">
-            <button type="submit">Mark done</button>
-          </form>
+          <p class="empty">No skills yet. Add one.</p>
           {% endif %}
-          <span class="minutes">{{ step.minutes }} min</span>
-        </li>
-        {% endfor %}
-      </ol>
-      <div class="actions">
-        <form method="post" action="/path/model" class="label-line">
-          <button type="submit">Ask the model</button>
-          <span class="tip">
-            <button type="button" class="tip-mark" aria-label="About ask the model">?</button>
-            <span class="tip-text" role="tooltip">This is the only step that calls the model. It can reorder these same skills and name one task. It does not add skills.</span>
-          </span>
-        </form>
-        <form method="post" action="/path/model">
-          <input type="hidden" name="simulate" value="1">
-          <button class="secondary" type="submit">Simulate a failed model call</button>
-        </form>
-        <form method="post" action="/path/clear">
-          <button class="secondary" type="submit">Clear</button>
-        </form>
+          <dialog id="skill-dialog" aria-labelledby="skill-dialog-title">
+            <form method="post" action="/profile/skills" class="stack">
+              <div class="panel-head">
+                <h2 id="skill-dialog-title">Add a skill</h2>
+                <button type="button" class="quiet icon-button" id="close-skill" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </div>
+              <div class="field">
+                <label for="skill-id">Skill</label>
+                <select id="skill-id" name="skill_id">
+                  {% for skill in all_skills %}
+                  <option value="{{ skill.id }}">{{ skill.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <span class="label-line">
+                    <label for="skill-level">Level</label>
+                    <span class="tip">
+                      <button type="button" class="tip-mark" aria-label="About level"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                      <span class="tip-text" role="tooltip">From 1 (just started) to 5 (you could teach it). Level 3 or higher counts as known and stays out of the gap. Example: SQL at level 3 for 3 years.</span>
+                    </span>
+                  </span>
+                  <input id="skill-level" name="level" type="number" min="1" max="5" value="3" required>
+                </div>
+                <div class="field">
+                  <span class="label-line">
+                    <label for="skill-years">Years</label>
+                    <span class="tip">
+                      <button type="button" class="tip-mark" aria-label="About years"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                      <span class="tip-text" role="tooltip">How long you have used this skill. Example: 3 years.</span>
+                    </span>
+                  </span>
+                  <input id="skill-years" name="years" type="number" min="0" step="0.5" value="1" required>
+                </div>
+              </div>
+              <button type="submit">Add skill</button>
+            </form>
+          </dialog>
+        </section>
+
+        {% if goal_text %}
+        <section class="panel" id="gap">
+          <div class="panel-head">
+            <h2>
+              <span class="label-line">
+                Gap
+                <span class="tip">
+                  <button type="button" class="tip-mark" aria-label="About the gap"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                  <span class="tip-text" role="tooltip">Skills named in the goal, plus a parent you have not reached. Example: a goal that names REST API also adds API. SQL at level 3 stays out.</span>
+                </span>
+              </span>
+            </h2>
+            <button class="secondary" type="button" id="open-gap"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to gap</button>
+          </div>
+          {% if gap %}
+          <ul class="items" id="gap-list">
+            {% for skill in gap %}
+            <li data-skill="{{ skill.name }}">
+              <span class="item-copy">
+                <strong class="item-name">{{ skill.name }}</strong>
+                <span class="item-meta">{{ skill.reason }}</span>
+              </span>
+              <form method="post" action="/gap/{{ skill.id }}/remove">
+                <button class="quiet icon-button" type="submit" aria-label="Remove"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </form>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="empty">Nothing in the gap. Name a skill from the graph in the goal, or add one here.</p>
+          {% endif %}
+          <dialog id="gap-dialog" aria-labelledby="gap-dialog-title">
+            <form method="post" action="/gap" class="stack">
+              <div class="panel-head">
+                <h2 id="gap-dialog-title">Add to gap</h2>
+                <button type="button" class="quiet icon-button" id="close-gap" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </div>
+              <div class="field">
+                <span class="label-line">
+                  <label for="gap-skill">Skill to add</label>
+                  <span class="tip">
+                    <button type="button" class="tip-mark" aria-label="About adding a gap skill"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                    <span class="tip-text" role="tooltip">Puts a skill on the path even when the goal did not name it. Remove takes one off. Example: add Kubernetes, or remove Docker.</span>
+                  </span>
+                </span>
+                <select id="gap-skill" name="skill_id">
+                  {% for skill in all_skills %}
+                  <option value="{{ skill.id }}">{{ skill.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit">Add to gap</button>
+            </form>
+          </dialog>
+        </section>
+        {% endif %}
       </div>
-      {% else %}
-      <p class="empty" id="path-empty">The path is empty.</p>
-      {% if experience or goal_text or profile_skills or agent_reason or agent_task or agent_notice %}
-      <form method="post" action="/path/clear">
-        <button class="secondary" type="submit">Clear</button>
-      </form>
-      {% endif %}
-      {% endif %}
-    </section>
+
+      <div class="column work">
+        <section class="panel" id="goal">
+          <div class="panel-head">
+            <h2>Goal</h2>
+            <button class="{% if goal_text %}secondary{% endif %}" type="button" id="open-goal">{% if goal_text %}<svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>Edit{% else %}<svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Set your goal{% endif %}</button>
+          </div>
+          {% if goal_text %}
+          <p class="goal-phrase">{{ goal_text }}</p>
+          {% if experience %}<p class="goal-meta">{{ experience }}</p>{% endif %}
+          {% else %}
+          <p class="empty">No goal yet. Set one to build the path.</p>
+          {% endif %}
+          <dialog id="goal-dialog" aria-labelledby="goal-dialog-title">
+            <form method="post" action="/profile" class="stack">
+              <div class="panel-head">
+                <h2 id="goal-dialog-title">{% if goal_text %}Edit goal{% else %}Set your goal{% endif %}</h2>
+                <button type="button" class="quiet icon-button" id="close-goal" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </div>
+              <label>
+                Goal
+                <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
+              </label>
+              <label>
+                Experience
+                <textarea name="experience" rows="2">{{ experience }}</textarea>
+              </label>
+              <div class="label-line">
+                <button type="submit">Show my path</button>
+                <span class="tip">
+                  <button type="button" class="tip-mark" aria-label="About show my path"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                  <span class="tip-text" role="tooltip">Saves the experience and the goal, then builds the gap and the path from skill names in the goal. The model is not called.</span>
+                </span>
+              </div>
+            </form>
+          </dialog>
+        </section>
+
+        {% if goal_text %}
+        <section class="panel" id="path">
+          <h2>
+            <span class="label-line">
+              Path
+              <span class="tip">
+                <button type="button" class="tip-mark" aria-label="About the path"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span class="tip-text" role="tooltip">Parents come first. Each level still short of 3 takes 45 minutes, and a step is at least 20 minutes. Ask the model only when you want another order.</span>
+              </span>
+            </span>
+          </h2>
+          <div class="model-wait" id="model-wait">
+            <p class="next-step">Asking the model…</p>
+            <div class="path-skeleton" aria-hidden="true">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-bar"></span>
+              <span class="skeleton-block skeleton-row"></span>
+              <span class="skeleton-block skeleton-row"></span>
+              <span class="skeleton-block skeleton-row skeleton-row-short"></span>
+            </div>
+          </div>
+          <div class="path-body">
+          {% if agent_notice %}
+          <p class="notice" id="agent-notice">{{ agent_notice }}</p>
+          {% endif %}
+          {% if path %}
+          {% set progress = namespace(done=0, left=0) %}
+          {% for step in path %}
+          {% if step.done %}{% set progress.done = progress.done + 1 %}{% else %}{% set progress.left = progress.left + step.minutes %}{% endif %}
+          {% endfor %}
+          <p id="next-step" class="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
+          <div class="progress-summary">
+            <p class="progress-figure">
+              <span class="progress-value">{{ progress.done }}</span>
+              <span class="progress-label">of {{ path|length }} steps</span>
+            </p>
+            <p class="progress-figure">
+              <span class="progress-value progress-value-quiet">{{ progress.left }}</span>
+              <span class="progress-label">min left</span>
+            </p>
+            <progress class="progress-bar" max="{{ path|length }}" value="{{ progress.done }}">{{ progress.done }} of {{ path|length }} steps</progress>
+          </div>
+          {% endif %}
+          {% if agent_task %}
+          <p class="agent-copy" id="agent-task">Next task: {{ agent_task }}</p>
+          {% endif %}
+          {% if agent_reason %}
+          <p class="agent-copy" id="agent-reason">{{ agent_reason }}</p>
+          {% endif %}
+          {% if path %}
+          <ol class="path" id="path-list">
+            {% for step in path %}
+            <li class="{% if step.done %}is-done{% elif next_step and step.id == next_step.id %}is-next{% endif %}" data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
+              <span class="step-copy">
+                <strong class="step-name">{{ step.position }}. {{ step.name }}</strong>
+                <span class="step-reason">{{ step.reason }}</span>
+                {% if step.note %}<span class="step-note">{{ step.note }}</span>{% endif %}
+              </span>
+              <span class="minutes">{{ step.minutes }} min</span>
+              {% if step.done %}
+              <span class="done">Done</span>
+              {% else %}
+              <form method="post" action="/path/{{ step.id }}/done">
+                <button type="submit"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Mark done</button>
+              </form>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ol>
+          <div class="actions">
+            <form method="post" action="/path/model" class="label-line">
+              <button class="secondary" type="submit">Ask the model</button>
+              <span class="tip">
+                <button type="button" class="tip-mark" aria-label="About ask the model"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span class="tip-text" role="tooltip">This is the only step that calls the model. It can reorder these same skills and name one task. It does not add skills.</span>
+              </span>
+            </form>
+            <form method="post" action="/path/model">
+              <input type="hidden" name="simulate" value="1">
+              <button class="quiet" type="submit">Simulate a failed model call</button>
+            </form>
+          </div>
+          {% else %}
+          <p class="empty" id="path-empty">No path was found for this goal.</p>
+          <p class="rail-note">Ask the model to build one from this goal. Skills you have stay empty unless your experience names them. Nothing is sent until you ask.</p>
+          <div class="actions">
+            <form method="post" action="/path/model" class="label-line">
+              <button type="submit">Ask the model</button>
+              <span class="tip">
+                <button type="button" class="tip-mark" aria-label="About ask the model"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span class="tip-text" role="tooltip">This is the only step that calls the model. It reads this goal and can name skills you have and skills to learn. It uses only skills already in the graph.</span>
+              </span>
+            </form>
+            <form method="post" action="/path/model">
+              <input type="hidden" name="simulate" value="1">
+              <button class="quiet" type="submit">Simulate a failed model call</button>
+            </form>
+          </div>
+          {% endif %}
+          </div>
+        </section>
+        {% endif %}
+      </div>
+    </div>
   </main>
+  <script>
+    function bindDialog(openId, dialogId, closeId) {
+      const opener = document.getElementById(openId);
+      const dialog = document.getElementById(dialogId);
+      if (!opener || !dialog) return;
+      opener.addEventListener("click", () => dialog.showModal());
+      document.getElementById(closeId).addEventListener("click", () => dialog.close());
+    }
+    bindDialog("open-skill", "skill-dialog", "close-skill");
+    bindDialog("open-gap", "gap-dialog", "close-gap");
+    bindDialog("open-goal", "goal-dialog", "close-goal");
+    bindDialog("open-reset", "reset-dialog", "close-reset");
+
+    let askingModel = false;
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (askingModel) {
+        event.preventDefault();
+        return;
+      }
+      if (form.getAttribute("action") !== "/path/model") return;
+      askingModel = true;
+      document.body.classList.add("is-waiting");
+      const path = document.getElementById("path");
+      if (path) path.setAttribute("aria-busy", "true");
+      document.querySelectorAll("button").forEach((button) => {
+        button.disabled = true;
+      });
+    }, true);
+    {% if not goal_text %}
+    document.getElementById("goal-dialog").showModal();
+    {% endif %}
+  </script>
 </body>
 </html>

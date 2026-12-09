@@ -70,6 +70,30 @@ def test_demo_gap_uses_the_graph_and_skips_known_sql():
     assert DEMO_EXPERIENCE
 
 
+def test_a_plain_sentence_still_points_at_skills():
+    goal = "create a web site that allows us to saves my photos in the cloud"
+    gap = gap_for(goal, load_skills(), {}, set(), set())
+    reasons = {item["name"]: item["reason"] for item in gap}
+    assert set(reasons) == {"HTML", "CSS", "JavaScript", "AWS", "AWS S3"}
+    assert reasons["HTML"] == "Fits your goal"
+    assert reasons["AWS S3"] == "Fits your goal"
+    assert reasons["AWS"] == "Fits your goal"
+
+
+def test_a_frontend_role_names_the_skills_on_that_path():
+    names = _names("Senior Frontend Developer")
+    assert names == {"HTML", "CSS", "JavaScript", "TypeScript", "React.js"}
+
+
+def test_an_alias_does_not_match_inside_a_longer_word_or_skill():
+    assert "AWS" not in _names("Learn cloudflare")
+    cloud = gap_for("Learn Google Cloud", load_skills(), {}, set(), set())
+    reasons = {item["name"]: item["reason"] for item in cloud}
+    assert "AWS" not in reasons
+    assert reasons["Google Cloud"] == "In your goal"
+    assert reasons["DevOps"] == "Comes before Google Cloud"
+
+
 def test_overrides_stick():
     ids = _ids()
     removed = {ids["Docker"]}

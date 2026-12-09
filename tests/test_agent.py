@@ -1,5 +1,6 @@
 import http.client
 import json
+import re
 import urllib.error
 
 from fastapi.testclient import TestClient
@@ -56,8 +57,7 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        client.post(f"/path/{_id('Python')}/done")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
 
         def respond(request, timeout):
             assert timeout == 5
@@ -75,9 +75,12 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     assert f"Next task: {TASK}" in page.text
     assert "Next: REST API" in page.text
     assert 'id="agent-notice"' not in page.text
-    assert 'data-skill="Python"' in _path(page.text)
-    assert 'data-done="yes"' in _path(page.text)
     assert "local-demo-key" not in page.text
+    learned = moved.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+    gap = moved.text.split('id="gap"', 1)[1].split('id="path"', 1)[0]
+    assert 'data-skill="REST API"' in learned
+    assert 'data-skill="REST API"' not in gap
+    assert re.search(r'data-skill="REST API"[^>]*data-done="yes"', _path(moved.text))
     assert "Next: PostgreSQL" in moved.text
     assert 'id="agent-task"' not in moved.text
     assert REASON in moved.text
@@ -102,7 +105,7 @@ def test_an_unknown_id_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         names = _names(graph.text)
         order = [_id(name) for name in names]
         order[0] = 999999
@@ -186,7 +189,7 @@ def test_loading_the_page_does_not_call_the_model(tmp_path, monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", forbidden)
     with TestClient(app) as client:
         client.post("/demo")
-        page = client.get("/")
+        page = client.get("/dashboard")
     assert page.status_code == 200
     assert "Next: API" in page.text
 
@@ -196,7 +199,7 @@ def test_a_gap_change_drops_a_stored_order(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
 
         def respond(request, timeout):
             return _completion(_reversed(graph.text))
@@ -216,7 +219,7 @@ def test_an_unusable_model_body_keeps_the_graph_order(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         replies = [
             _completion(_reversed(graph.text)),
             _Body({"choices": [{"message": {"content": None}}]}),
@@ -259,7 +262,7 @@ def test_a_task_for_a_finished_skill_is_rejected(tmp_path, monkeypatch):
     with TestClient(app) as client:
         client.post("/demo")
         client.post(f"/path/{_id('Python')}/done")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         order = [_id(name) for name in _names(graph.text)]
 
         def respond(request, timeout):
@@ -279,3 +282,43 @@ def test_a_task_for_a_finished_skill_is_rejected(tmp_path, monkeypatch):
     assert _names(page.text) == _names(graph.text)
     assert "agent unavailable" in page.text
     assert 'id="agent-task"' not in page.text
+
+
+def test_asking_the_model_builds_a_path_when_none_was_found(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "compose.db"))
+    monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
+    html_id = _id("HTML")
+    css_id = _id("CSS")
+
+    def respond(request, timeout):
+        assert timeout == 5
+        sent = json.loads(request.data.decode())
+        assert "Learn pottery" in sent["messages"][1]["content"]
+        return _completion(
+            json.dumps(
+                {
+                    "held": [{"id": html_id, "level": 2, "years": 1}],
+                    "path": [css_id, html_id, 999999],
+                    "reason": REASON,
+                    "task": TASK,
+                    "task_skill_id": css_id,
+                }
+            )
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", respond)
+    with TestClient(app) as client:
+        missed = client.post(
+            "/profile",
+            data={"experience": "none", "goal_type": "project", "goal_text": "Learn pottery"},
+        )
+        assert "No path was found for this goal." in missed.text
+        page = client.post("/path/model")
+    assert "No path was found for this goal." not in page.text
+    assert REASON in page.text
+    assert f"Next task: {TASK}" in page.text
+    assert "No skills yet" in page.text
+    assert 'id="profile-skills"' not in page.text
+    path = _path(page.text)
+    assert 'data-skill="CSS"' in path
+    assert 'data-skill="HTML"' in path
