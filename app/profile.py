@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from app.agent import arrange, clear_plan, load_plan
-from app.gap import gap_for
+from app.gap import gap_for, skills_described
 from app.path import learning_path
 from app.progress import apply_progress, completed_ids
 
@@ -36,8 +36,36 @@ def save_goal(
         """,
         (experience, goal_type, goal_text, profile_id),
     )
+    _remember_experience(connection, profile_id, experience)
     connection.commit()
     return profile_id
+
+
+def _remember_experience(connection: sqlite3.Connection, profile_id: int, experience: str) -> None:
+    """Keep a skill the sentence names, unless the person already saved that skill."""
+    if not experience.strip():
+        return
+    catalog = [
+        {"id": row["id"], "name": row["name"]}
+        for row in connection.execute("SELECT id, name FROM skills")
+    ]
+    held = {
+        row["skill_id"]
+        for row in connection.execute(
+            "SELECT skill_id FROM profile_skills WHERE profile_id = ?",
+            (profile_id,),
+        )
+    }
+    for skill_id, level, years in skills_described(experience, catalog):
+        if skill_id in held:
+            continue
+        connection.execute(
+            """
+            INSERT INTO profile_skills (profile_id, skill_id, level, years)
+            VALUES (?, ?, ?, ?)
+            """,
+            (profile_id, skill_id, level, years),
+        )
 
 
 def upsert_skill(

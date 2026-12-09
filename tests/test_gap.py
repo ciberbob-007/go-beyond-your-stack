@@ -80,6 +80,11 @@ def test_a_plain_sentence_still_points_at_skills():
     assert reasons["AWS"] == "Fits your goal"
 
 
+def test_a_frontend_role_names_the_skills_on_that_path():
+    names = _names("Senior Frontend Developer")
+    assert names == {"HTML", "CSS", "JavaScript", "TypeScript", "React.js"}
+
+
 def test_an_alias_does_not_match_inside_a_longer_word_or_skill():
     assert "AWS" not in _names("Learn cloudflare")
     cloud = gap_for("Learn Google Cloud", load_skills(), {}, set(), set())

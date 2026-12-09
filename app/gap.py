@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 KNOWN_LEVEL = 3
 
 # Everyday words that stand in for a skill already in the graph.
@@ -19,6 +21,22 @@ _ALIASES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("images", ("AWS S3",)),
     ("image", ("AWS S3",)),
     ("cloud", ("AWS",)),
+    ("front-end", ("HTML", "CSS", "JavaScript", "TypeScript", "React.js")),
+    ("front end", ("HTML", "CSS", "JavaScript", "TypeScript", "React.js")),
+    ("frontend", ("HTML", "CSS", "JavaScript", "TypeScript", "React.js")),
+    ("react", ("React.js",)),
+)
+
+_LEVEL_WORDS: tuple[tuple[str, int], ...] = (
+    ("beginner", 2),
+    ("intermediate", 3),
+    ("junior", 2),
+    ("senior", 4),
+    ("expert", 5),
+    ("lead", 5),
+    ("mid", 3),
+    ("jr", 2),
+    ("sr", 4),
 )
 
 
@@ -32,6 +50,32 @@ def alias_ids_in_goal(goal: str, skills: list[dict]) -> set[int]:
     """Skill ids implied by an everyday word, after real skill names have taken their span."""
     _named, aliased = _mentions(goal, skills)
     return aliased
+
+
+def skills_described(text: str, skills: list[dict]) -> list[tuple[int, int, float]]:
+    """Skills named in a sentence, with one level and one span of years for the sentence."""
+    named, aliased = _mentions(text, skills)
+    found = named | aliased
+    if not found:
+        return []
+    years = _stated_years(text)
+    level = _stated_level(text, years)
+    return [(skill_id, level, years) for skill_id in sorted(found)]
+
+
+def _stated_years(text: str) -> float:
+    match = re.search(r"(\d+(?:\.\d+)?)\s+years?\b", text.casefold())
+    if match is None:
+        return 1
+    return float(match.group(1))
+
+
+def _stated_level(text: str, years: float) -> int:
+    folded = text.casefold()
+    for word, level in _LEVEL_WORDS:
+        if re.search(rf"\b{re.escape(word)}\b", folded):
+            return level
+    return 3 if years >= 3 else 2
 
 
 def _mentions(goal: str, skills: list[dict]) -> tuple[set[int], set[int]]:

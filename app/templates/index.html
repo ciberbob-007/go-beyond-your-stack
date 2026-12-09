@@ -161,7 +161,7 @@
           </div>
           {% if goal_text %}
           <p class="goal-phrase">{{ goal_text }}</p>
-          <p class="goal-meta">{% if goal_type == "role" %}Role{% elif goal_type == "stack" %}Stack{% else %}Project{% endif %}{% if experience %} · {{ experience }}{% endif %}</p>
+          {% if experience %}<p class="goal-meta">{{ experience }}</p>{% endif %}
           {% else %}
           <p class="empty">No goal yet. Set one to build the path.</p>
           {% endif %}
@@ -177,14 +177,6 @@
               </label>
               <label>
                 Goal
-                <select name="goal_type">
-                  <option value="role" {% if goal_type == "role" %}selected{% endif %}>Role</option>
-                  <option value="project" {% if goal_type == "project" %}selected{% endif %}>Project</option>
-                  <option value="stack" {% if goal_type == "stack" %}selected{% endif %}>Stack</option>
-                </select>
-              </label>
-              <label>
-                Where you want to get to
                 <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
               </label>
               <div class="label-line">
@@ -270,14 +262,21 @@
             </form>
           </div>
           {% else %}
-          <div class="path-skeleton" aria-hidden="true">
-            <span class="skeleton-block skeleton-title"></span>
-            <span class="skeleton-block skeleton-bar"></span>
-            <span class="skeleton-block skeleton-row"></span>
-            <span class="skeleton-block skeleton-row"></span>
-            <span class="skeleton-block skeleton-row skeleton-row-short"></span>
+          <p class="empty" id="path-empty">No path was found for this goal.</p>
+          <p class="rail-note">Ask the model to build one from this goal. Skills you have stay empty unless your experience names them. Nothing is sent until you ask.</p>
+          <div class="actions">
+            <form method="post" action="/path/model" class="label-line">
+              <button type="submit">Ask the model</button>
+              <span class="tip">
+                <button type="button" class="tip-mark" aria-label="About ask the model"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+                <span class="tip-text" role="tooltip">This is the only step that calls the model. It reads this goal and can name skills you have and skills to learn. It uses only skills already in the graph.</span>
+              </span>
+            </form>
+            <form method="post" action="/path/model">
+              <input type="hidden" name="simulate" value="1">
+              <button class="quiet" type="submit">Simulate a failed model call</button>
+            </form>
           </div>
-          <p class="empty" id="path-empty">The path is empty.</p>
           {% endif %}
         </section>
         {% endif %}

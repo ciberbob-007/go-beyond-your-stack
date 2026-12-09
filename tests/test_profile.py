@@ -106,6 +106,28 @@ def test_demo_path_is_on_the_page_and_an_empty_gap_says_so(tmp_path, monkeypatch
         assert "The path is empty." not in path
 
 
+def test_a_frontend_role_uses_the_junior_skill_already_named(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "frontend.db"))
+    with TestClient(app) as client:
+        page = client.post(
+            "/profile",
+            data={
+                "experience": "html junior 1 year",
+                "goal_type": "role",
+                "goal_text": "Senior Frontend Developer",
+            },
+        )
+    profile = page.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+    assert 'data-skill="HTML"' in profile
+    assert "level 2" in profile
+    assert "1 years" in profile
+    path = page.text.split('id="path"', 1)[1]
+    assert 'data-skill="HTML"' in path and 'data-minutes="45"' in path
+    for name in ("CSS", "JavaScript", "TypeScript", "React.js"):
+        assert f'data-skill="{name}"' in path
+    assert "The path is empty." not in path
+
+
 def test_unknown_skill_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "reject.db"))
     with TestClient(app) as client:

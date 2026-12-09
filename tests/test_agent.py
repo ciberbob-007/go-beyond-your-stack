@@ -279,3 +279,43 @@ def test_a_task_for_a_finished_skill_is_rejected(tmp_path, monkeypatch):
     assert _names(page.text) == _names(graph.text)
     assert "agent unavailable" in page.text
     assert 'id="agent-task"' not in page.text
+
+
+def test_asking_the_model_builds_a_path_when_none_was_found(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "compose.db"))
+    monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
+    html_id = _id("HTML")
+    css_id = _id("CSS")
+
+    def respond(request, timeout):
+        assert timeout == 5
+        sent = json.loads(request.data.decode())
+        assert "Learn pottery" in sent["messages"][1]["content"]
+        return _completion(
+            json.dumps(
+                {
+                    "held": [{"id": html_id, "level": 2, "years": 1}],
+                    "path": [css_id, html_id, 999999],
+                    "reason": REASON,
+                    "task": TASK,
+                    "task_skill_id": css_id,
+                }
+            )
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", respond)
+    with TestClient(app) as client:
+        missed = client.post(
+            "/profile",
+            data={"experience": "none", "goal_type": "project", "goal_text": "Learn pottery"},
+        )
+        assert "No path was found for this goal." in missed.text
+        page = client.post("/path/model")
+    assert "No path was found for this goal." not in page.text
+    assert REASON in page.text
+    assert f"Next task: {TASK}" in page.text
+    assert "No skills yet" in page.text
+    assert 'id="profile-skills"' not in page.text
+    path = _path(page.text)
+    assert 'data-skill="CSS"' in path
+    assert 'data-skill="HTML"' in path
