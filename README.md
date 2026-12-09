@@ -21,7 +21,7 @@ A step is shorter when its parent, or a sibling under that parent, is already le
 
 `/` is the landing when nothing is saved. With a goal, skills, or an experience note, `/` opens the dashboard. An empty `/dashboard` returns to the landing. **What do you want to reach?** opens the dashboard so a goal can be set. **Reset** clears the profile and returns to the landing. The skill graph stays.
 
-Decisions are in [`.worklog/README.md`](.worklog/README.md).
+Decisions are in [`.worklog/README.md`](.worklog/README.md). The conversations that built this service are in [`agent-files/`](agent-files/). Each folder is one chat. Home paths, email addresses, and account ids are removed.
 
 ## Run locally
 
