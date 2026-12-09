@@ -92,9 +92,9 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
     assert '<textarea name="experience" rows="2"></textarea>' in empty.text
     assert 'id="profile-skills"' not in empty.text
     assert "No skills yet" in empty.text
-    assert 'id="gap-list"' not in empty.text
+    assert 'id="gap"' not in empty.text
     assert "Added by you" not in empty.text
-    assert "The path is empty." in empty.text
+    assert 'id="path"' not in empty.text
     path = _section(again.text, 'id="path"')
     assert 'data-skill="API"' in path
     assert 'data-done="yes"' not in path
@@ -116,7 +116,8 @@ def test_clear_removes_a_failed_model_answer(tmp_path, monkeypatch):
 
     assert cleared.url.path == "/"
     assert "agent unavailable" not in cleared.text
-    assert "The path is empty." in board.text
+    assert 'id="path"' not in board.text
+    assert 'id="gap"' not in board.text
     assert "No skills yet" in board.text
     assert 'id="profile-skills"' not in board.text
 
@@ -133,7 +134,9 @@ def test_clear_removes_skills_left_on_the_page(tmp_path, monkeypatch):
         board = client.get("/dashboard")
 
     assert 'action="/path/clear"' in offered.text
-    assert 'data-skill="Git"' in _section(offered.text, 'id="profile-skills"', 'id="gap"')
+    assert 'data-skill="Git"' in offered.text
+    assert 'id="gap"' not in offered.text
+    assert 'id="path"' not in offered.text
     assert cleared.url.path == "/"
     assert "No skills yet" in board.text
     assert 'id="profile-skills"' not in board.text
@@ -149,4 +152,5 @@ def test_clear_on_an_empty_page_stays_empty(tmp_path, monkeypatch):
     assert page.url.path == "/"
     assert 'action="/path/clear"' not in page.text
     assert "No skills yet" in board.text
-    assert "The path is empty." in board.text
+    assert 'id="path"' not in board.text
+    assert 'id="gap"' not in board.text

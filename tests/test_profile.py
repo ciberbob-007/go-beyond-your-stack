@@ -87,7 +87,8 @@ def test_demo_path_is_on_the_page_and_an_empty_gap_says_so(tmp_path, monkeypatch
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "path.db"))
     with TestClient(app) as client:
         empty = client.get("/dashboard")
-        assert "The path is empty." in empty.text
+        assert 'id="path"' not in empty.text
+        assert 'id="gap"' not in empty.text
 
         demo = client.post("/demo")
         path = demo.text.split('id="path"', 1)[1]

@@ -539,6 +539,11 @@ button.icon-button {
   justify-content: center;
 }
 
+button.is-hidden,
+.is-hidden {
+  display: none;
+}
+
 button.quiet:hover {
   background: transparent;
   color: var(--text);

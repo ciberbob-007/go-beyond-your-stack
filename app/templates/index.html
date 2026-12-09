@@ -85,11 +85,17 @@
                   <input id="skill-years" name="years" type="number" min="0" step="0.5" value="1" required>
                 </div>
               </div>
-              <button type="submit">Add skill</button>
+              <p class="rail-note is-hidden" id="skill-prompt">Add a skill you already have. You can add another next, or skip.</p>
+              <input type="hidden" name="continue" value="" id="skill-continue">
+              <div class="label-line">
+                <button type="submit">Add skill</button>
+                <button type="button" class="secondary is-hidden" id="skip-skill">Skip</button>
+              </div>
             </form>
           </dialog>
         </section>
 
+        {% if goal_text %}
         <section class="panel" id="gap">
           <div class="panel-head">
             <h2>
@@ -117,10 +123,8 @@
             </li>
             {% endfor %}
           </ul>
-          {% elif goal_text %}
-          <p class="empty">Nothing in the gap. Name a skill from the graph in the goal, or add one here.</p>
           {% else %}
-          <p class="empty">Show your path to see the gap.</p>
+          <p class="empty">Nothing in the gap. Name a skill from the graph in the goal, or add one here.</p>
           {% endif %}
           <dialog id="gap-dialog" aria-labelledby="gap-dialog-title">
             <form method="post" action="/gap" class="stack">
@@ -146,6 +150,7 @@
             </form>
           </dialog>
         </section>
+        {% endif %}
       </div>
 
       <div class="column work">
@@ -193,6 +198,7 @@
           </dialog>
         </section>
 
+        {% if goal_text %}
         <section class="panel" id="path">
           <h2>
             <span class="label-line">
@@ -274,19 +280,42 @@
           <p class="empty" id="path-empty">The path is empty.</p>
           {% endif %}
         </section>
+        {% endif %}
       </div>
     </div>
   </main>
   <script>
     function bindDialog(openId, dialogId, closeId) {
+      const opener = document.getElementById(openId);
       const dialog = document.getElementById(dialogId);
-      document.getElementById(openId).addEventListener("click", () => dialog.showModal());
+      if (!opener || !dialog) return;
+      opener.addEventListener("click", () => dialog.showModal());
       document.getElementById(closeId).addEventListener("click", () => dialog.close());
     }
     bindDialog("open-skill", "skill-dialog", "close-skill");
     bindDialog("open-gap", "gap-dialog", "close-gap");
     bindDialog("open-goal", "goal-dialog", "close-goal");
     bindDialog("open-reset", "reset-dialog", "close-reset");
+
+    function dismissSkillPrompt() {
+      const url = new URL(location.href);
+      url.searchParams.delete("skills");
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+      document.getElementById("skill-dialog").close();
+    }
+
+    const skillPrompt = new URLSearchParams(location.search).get("skills") === "1";
+    if (skillPrompt) {
+      document.getElementById("skill-continue").value = "1";
+      document.getElementById("skill-prompt").classList.remove("is-hidden");
+      document.getElementById("skip-skill").classList.remove("is-hidden");
+      document.getElementById("skip-skill").addEventListener("click", dismissSkillPrompt);
+      document.getElementById("close-skill").addEventListener("click", dismissSkillPrompt);
+      document.getElementById("skill-dialog").showModal();
+    }
+    {% if not goal_text %}
+    document.getElementById("goal-dialog").showModal();
+    {% endif %}
   </script>
 </body>
 </html>
