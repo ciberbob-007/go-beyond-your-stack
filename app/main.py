@@ -47,6 +47,13 @@ def _home_context(connection) -> dict:
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     with connect() as connection:
+        count = skill_stats(connection)["count"]
+    return templates.TemplateResponse(request, "landing.html", {"count": count})
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard(request: Request):
+    with connect() as connection:
         context = _home_context(connection)
     return templates.TemplateResponse(request, "index.html", context)
 
@@ -61,7 +68,7 @@ def update_profile(
         raise HTTPException(status_code=400, detail="Unknown goal type")
     with connect() as connection:
         save_goal(connection, experience.strip(), goal_type, goal_text.strip())
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard#path", status_code=303)
 
 
 @app.post("/profile/skills")
@@ -75,14 +82,14 @@ def add_profile_skill(
             upsert_skill(connection, skill_id, level, years)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/profile/skills/{skill_id}/remove")
 def remove_profile_skill(skill_id: int):
     with connect() as connection:
         remove_skill(connection, skill_id)
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/gap")
@@ -92,7 +99,7 @@ def add_gap_skill(skill_id: int = Form(...)):
             set_override(connection, skill_id, "add")
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/gap/{skill_id}/remove")
@@ -102,7 +109,7 @@ def remove_gap_skill(skill_id: int):
             set_override(connection, skill_id, "remove")
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/path/model")
@@ -124,7 +131,7 @@ def reshape_path(simulate: str = Form("")):
                 result["task_skill_id"],
                 "",
             )
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/path/clear")
@@ -141,11 +148,11 @@ def complete_step(skill_id: int):
             mark_done(connection, skill_id)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/demo")
 def demo():
     with connect() as connection:
         load_demo(connection)
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/dashboard#path", status_code=303)

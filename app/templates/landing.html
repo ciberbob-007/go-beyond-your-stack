@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning path</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  {% include "_icons.html" %}
+  <main>
+    <header class="topbar">
+      <a class="wordmark" href="/">Learning path</a>
+      <form method="post" action="/demo">
+        <button class="secondary" type="submit">Load demo profile</button>
+      </form>
+    </header>
+
+    <section class="landing">
+      <p class="eyebrow">Python · FastAPI · SQLite</p>
+      <h1>From the skills you have to the goal you want.</h1>
+      <p class="lede">One goal. The skills you already know. A path you can walk one step at a time, with the gap named and the next step timed.</p>
+      <ol class="landing-steps">
+        <li>
+          <strong>Skills you have</strong>
+          <span>Level and years, plus where you want to get to.</span>
+        </li>
+        <li>
+          <strong>The gap</strong>
+          <span>The skills that goal still needs.</span>
+        </li>
+        <li>
+          <strong>The path</strong>
+          <span>Parents first, each step timed.</span>
+        </li>
+        <li>
+          <strong>Progress</strong>
+          <span>What is done, what is next, and what changes when the path does.</span>
+        </li>
+        <li>
+          <strong>A model, when you ask</strong>
+          <span>It can reorder that same path. The page still works if the call fails.</span>
+        </li>
+      </ol>
+      <a class="landing-cta" href="/dashboard">What do you want to reach?<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p class="stat">{{ count }} skills in the graph.</p>
+    </section>
+  </main>
+</body>
+</html>

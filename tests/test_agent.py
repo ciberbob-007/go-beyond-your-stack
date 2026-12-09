@@ -57,7 +57,7 @@ def test_the_model_reorders_the_path_and_names_a_task(tmp_path, monkeypatch):
     with TestClient(app) as client:
         client.post("/demo")
         client.post(f"/path/{_id('Python')}/done")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
 
         def respond(request, timeout):
             assert timeout == 5
@@ -102,7 +102,7 @@ def test_an_unknown_id_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         names = _names(graph.text)
         order = [_id(name) for name in names]
         order[0] = 999999
@@ -186,7 +186,7 @@ def test_loading_the_page_does_not_call_the_model(tmp_path, monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", forbidden)
     with TestClient(app) as client:
         client.post("/demo")
-        page = client.get("/")
+        page = client.get("/dashboard")
     assert page.status_code == 200
     assert "Next: API" in page.text
 
@@ -196,7 +196,7 @@ def test_a_gap_change_drops_a_stored_order(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
 
         def respond(request, timeout):
             return _completion(_reversed(graph.text))
@@ -216,7 +216,7 @@ def test_an_unusable_model_body_keeps_the_graph_order(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "local-demo-key")
     with TestClient(app) as client:
         client.post("/demo")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         replies = [
             _completion(_reversed(graph.text)),
             _Body({"choices": [{"message": {"content": None}}]}),
@@ -259,7 +259,7 @@ def test_a_task_for_a_finished_skill_is_rejected(tmp_path, monkeypatch):
     with TestClient(app) as client:
         client.post("/demo")
         client.post(f"/path/{_id('Python')}/done")
-        graph = client.get("/")
+        graph = client.get("/dashboard")
         order = [_id(name) for name in _names(graph.text)]
 
         def respond(request, timeout):

@@ -42,7 +42,7 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
         client.post("/demo")
         client.post(f"/path/{_id('API')}/done")
         client.post("/gap", data={"skill_id": _id("Kubernetes")})
-        graph = client.get("/")
+        graph = client.get("/dashboard")
 
         def respond(request, timeout):
             assert timeout == 5
@@ -69,6 +69,7 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
 
         monkeypatch.setattr("urllib.request.urlopen", explode)
         cleared = client.post("/path/clear")
+        empty = client.get("/dashboard")
         again = client.post(
             "/profile",
             data={
@@ -82,16 +83,18 @@ def test_clear_drops_the_question_and_keeps_the_skills(tmp_path, monkeypatch):
     assert f"Next task: {TASK}" in asked.text
     assert 'action="/path/clear"' in asked.text
     assert cleared.status_code == 200
-    assert 'name="goal_text" value=""' in cleared.text
-    assert '<textarea name="experience" rows="2"></textarea>' in cleared.text
-    assert 'id="profile-skills"' not in cleared.text
-    assert "No skills yet" in cleared.text
-    assert 'id="gap-list"' not in cleared.text
-    assert "Added by you" not in cleared.text
-    assert "The path is empty." in cleared.text
+    assert cleared.url.path == "/"
+    assert 'id="path"' not in cleared.text
     assert REASON not in cleared.text
     assert "agent unavailable" not in cleared.text
     assert 'action="/path/clear"' not in cleared.text
+    assert 'name="goal_text" value=""' in empty.text
+    assert '<textarea name="experience" rows="2"></textarea>' in empty.text
+    assert 'id="profile-skills"' not in empty.text
+    assert "No skills yet" in empty.text
+    assert 'id="gap-list"' not in empty.text
+    assert "Added by you" not in empty.text
+    assert "The path is empty." in empty.text
     path = _section(again.text, 'id="path"')
     assert 'data-skill="API"' in path
     assert 'data-done="yes"' not in path
@@ -109,11 +112,13 @@ def test_clear_removes_a_failed_model_answer(tmp_path, monkeypatch):
         client.post("/demo")
         client.post("/path/model", data={"simulate": "1"})
         cleared = client.post("/path/clear")
+        board = client.get("/dashboard")
 
+    assert cleared.url.path == "/"
     assert "agent unavailable" not in cleared.text
-    assert "The path is empty." in cleared.text
-    assert "No skills yet" in cleared.text
-    assert 'id="profile-skills"' not in cleared.text
+    assert "The path is empty." in board.text
+    assert "No skills yet" in board.text
+    assert 'id="profile-skills"' not in board.text
 
 
 def test_clear_removes_skills_left_on_the_page(tmp_path, monkeypatch):
@@ -123,21 +128,25 @@ def test_clear_removes_skills_left_on_the_page(tmp_path, monkeypatch):
             "/profile/skills",
             data={"skill_id": _id("Git"), "level": 4, "years": 4},
         )
-        offered = client.get("/")
+        offered = client.get("/dashboard")
         cleared = client.post("/path/clear")
+        board = client.get("/dashboard")
 
     assert 'action="/path/clear"' in offered.text
     assert 'data-skill="Git"' in _section(offered.text, 'id="profile-skills"', 'id="gap"')
-    assert "No skills yet" in cleared.text
-    assert 'id="profile-skills"' not in cleared.text
+    assert cleared.url.path == "/"
+    assert "No skills yet" in board.text
+    assert 'id="profile-skills"' not in board.text
 
 
 def test_clear_on_an_empty_page_stays_empty(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "empty.db"))
     with TestClient(app) as client:
         page = client.post("/path/clear")
+        board = client.get("/dashboard")
 
     assert page.status_code == 200
-    assert "No skills yet" in page.text
-    assert "The path is empty." in page.text
+    assert page.url.path == "/"
     assert 'action="/path/clear"' not in page.text
+    assert "No skills yet" in board.text
+    assert "The path is empty." in board.text

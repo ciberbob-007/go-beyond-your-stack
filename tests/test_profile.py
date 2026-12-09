@@ -24,7 +24,7 @@ def test_demo_profile_persists_and_gap_edits_survive_a_resave(tmp_path, monkeypa
         for name in ("Python", "FastAPI", "PostgreSQL", "Docker", "REST API", "API"):
             assert f'data-skill="{name}"' in first.text.split('id="gap"', 1)[1]
 
-        reloaded = client.get("/")
+        reloaded = client.get("/dashboard")
         assert DEMO_GOAL in reloaded.text
 
         without_docker = client.post(f"/gap/{_id('Docker')}/remove")
@@ -86,7 +86,7 @@ def test_known_fastapi_still_shows_python_on_the_page(tmp_path, monkeypatch):
 def test_demo_path_is_on_the_page_and_an_empty_gap_says_so(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "path.db"))
     with TestClient(app) as client:
-        empty = client.get("/")
+        empty = client.get("/dashboard")
         assert "The path is empty." in empty.text
 
         demo = client.post("/demo")
