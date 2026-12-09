@@ -152,6 +152,29 @@ def test_a_new_goal_replaces_the_path_the_model_added(tmp_path, monkeypatch):
     assert 'data-skill="JavaScript"' in gap
 
 
+def test_a_new_goal_leaves_out_skills_already_learned(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "known-goal.db"))
+    with TestClient(app) as client:
+        client.post(
+            "/profile",
+            data={"experience": "", "goal_type": "project", "goal_text": "Learn JavaScript"},
+        )
+        client.post(f"/path/{_id('JavaScript')}/done")
+        changed = client.post(
+            "/profile",
+            data={
+                "experience": "",
+                "goal_type": "project",
+                "goal_text": "be a react software developer",
+            },
+        )
+    learned = changed.text.split('id="profile-skills"', 1)[1].split('id="gap"', 1)[0]
+    path = changed.text.split('id="path"', 1)[1]
+    assert 'data-skill="JavaScript"' in learned
+    assert 'data-skill="JavaScript"' not in path
+    assert 'data-skill="React.js"' in path
+
+
 def test_unknown_skill_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "reject.db"))
     with TestClient(app) as client:

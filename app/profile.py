@@ -6,7 +6,7 @@ import sqlite3
 
 from app.agent import arrange, clear_plan, load_plan
 from app.gap import gap_for, skills_described
-from app.path import learning_path
+from app.path import learning_path, minutes_for
 from app.progress import apply_progress, completed_ids
 
 DEMO_GOAL = "Publish a Python REST API with FastAPI, PostgreSQL, and Docker"
@@ -40,6 +40,7 @@ def save_goal(
     if previous is None or previous["goal_text"] != goal_text:
         connection.execute("DELETE FROM gap_overrides WHERE profile_id = ?", (profile_id,))
         connection.execute("DELETE FROM agent_plan WHERE profile_id = ?", (profile_id,))
+        connection.execute("DELETE FROM progress WHERE profile_id = ?", (profile_id,))
     _remember_experience(connection, profile_id, experience)
     connection.commit()
     return profile_id
@@ -221,6 +222,7 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
     ).fetchall()
     levels = {row["id"]: row["level"] for row in held}
     done_ids = completed_ids(connection, profile["id"])
+    recorded_levels = dict(levels)
     for skill_id in done_ids:
         levels[skill_id] = max(levels.get(skill_id, 0), 3)
     overrides = connection.execute(
@@ -261,6 +263,13 @@ def page_context(connection: sqlite3.Connection, skill_count: int) -> dict:
         done_ids,
     )
     path, agent_reason, agent_task, agent_notice = arrange(path, load_plan(connection, profile["id"]))
+    for step in path:
+        if step["id"] not in done_ids:
+            continue
+        prior = recorded_levels.get(step["id"], 0)
+        if prior >= 3:
+            prior = 0
+        step["minutes"] = minutes_for(prior)
     next_step = next((step for step in path if not step["done"]), None)
     known = {row["id"] for row in held}
     held = list(held)

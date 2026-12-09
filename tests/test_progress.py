@@ -25,7 +25,7 @@ def test_marking_a_step_done_points_at_the_first_open_step(tmp_path, monkeypatch
         assert 'data-skill="Python"' in learned
         assert "level 3" in learned
         assert 'data-skill="Python"' not in gap
-        assert re.search(r'data-skill="Python"[^>]*data-done="yes"', _path(marked.text))
+        assert re.search(r'data-skill="Python"[^>]*data-minutes="135"[^>]*data-done="yes"', _path(marked.text))
         assert "Next: API" in marked.text
 
         first = client.post(f"/path/{_id('API')}/done")
