@@ -83,16 +83,8 @@ def update_profile(
         raise HTTPException(status_code=400, detail="Unknown goal type")
     goal = goal_text.strip()
     with connect() as connection:
-        row = connection.execute(
-            "SELECT goal_text FROM profiles ORDER BY id LIMIT 1"
-        ).fetchone()
-        had_goal = bool(row and row["goal_text"])
-        skill_count = connection.execute("SELECT COUNT(*) AS n FROM profile_skills").fetchone()["n"]
         save_goal(connection, experience.strip(), goal_type, goal)
-    target = "/dashboard#path"
-    if goal and not had_goal and skill_count == 0:
-        target = "/dashboard?skills=1#path"
-    return RedirectResponse(target, status_code=303)
+    return RedirectResponse("/dashboard#path", status_code=303)
 
 
 @app.post("/profile/skills")
@@ -100,15 +92,13 @@ def add_profile_skill(
     skill_id: int = Form(...),
     level: int = Form(...),
     years: float = Form(...),
-    continue_prompt: str = Form("", alias="continue"),
 ):
     with connect() as connection:
         try:
             upsert_skill(connection, skill_id, level, years)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
-    target = "/dashboard?skills=1" if continue_prompt == "1" else "/dashboard"
-    return RedirectResponse(target, status_code=303)
+    return RedirectResponse("/dashboard", status_code=303)
 
 
 @app.post("/profile/skills/{skill_id}/remove")

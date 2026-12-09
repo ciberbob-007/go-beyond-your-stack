@@ -28,6 +28,7 @@ def save_goal(
     goal_text: str,
 ) -> int:
     profile_id = ensure_profile(connection)
+    previous = _profile_row(connection)
     connection.execute(
         """
         UPDATE profiles
@@ -36,6 +37,9 @@ def save_goal(
         """,
         (experience, goal_type, goal_text, profile_id),
     )
+    if previous is None or previous["goal_text"] != goal_text:
+        connection.execute("DELETE FROM gap_overrides WHERE profile_id = ?", (profile_id,))
+        connection.execute("DELETE FROM agent_plan WHERE profile_id = ?", (profile_id,))
     _remember_experience(connection, profile_id, experience)
     connection.commit()
     return profile_id

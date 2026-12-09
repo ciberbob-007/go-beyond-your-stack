@@ -128,6 +128,30 @@ def test_a_frontend_role_uses_the_junior_skill_already_named(tmp_path, monkeypat
     assert "The path is empty." not in path
 
 
+def test_a_new_goal_replaces_the_path_the_model_added(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "retarget.db"))
+    with TestClient(app) as client:
+        client.post(
+            "/profile",
+            data={"experience": "none", "goal_type": "project", "goal_text": "be a software developer"},
+        )
+        client.post("/gap", data={"skill_id": _id(".NET")})
+        client.post("/gap", data={"skill_id": _id("DevOps")})
+        changed = client.post(
+            "/profile",
+            data={
+                "experience": "none",
+                "goal_type": "project",
+                "goal_text": "be a react software developer",
+            },
+        )
+    gap = changed.text.split('id="gap"', 1)[1]
+    assert 'data-skill=".NET"' not in gap
+    assert 'data-skill="DevOps"' not in gap
+    assert 'data-skill="React.js"' in gap
+    assert 'data-skill="JavaScript"' in gap
+
+
 def test_unknown_skill_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "reject.db"))
     with TestClient(app) as client:

@@ -85,12 +85,7 @@
                   <input id="skill-years" name="years" type="number" min="0" step="0.5" value="1" required>
                 </div>
               </div>
-              <p class="rail-note is-hidden" id="skill-prompt">Add a skill you already have. You can add another next, or skip.</p>
-              <input type="hidden" name="continue" value="" id="skill-continue">
-              <div class="label-line">
-                <button type="submit">Add skill</button>
-                <button type="button" class="secondary is-hidden" id="skip-skill">Skip</button>
-              </div>
+              <button type="submit">Add skill</button>
             </form>
           </dialog>
         </section>
@@ -172,12 +167,12 @@
                 <button type="button" class="quiet icon-button" id="close-goal" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
               </div>
               <label>
-                Experience
-                <textarea name="experience" rows="2">{{ experience }}</textarea>
-              </label>
-              <label>
                 Goal
                 <input name="goal_text" value="{{ goal_text }}" placeholder="Publish a Python REST API with FastAPI">
+              </label>
+              <label>
+                Experience
+                <textarea name="experience" rows="2">{{ experience }}</textarea>
               </label>
               <div class="label-line">
                 <button type="submit">Show my path</button>
@@ -295,23 +290,6 @@
     bindDialog("open-gap", "gap-dialog", "close-gap");
     bindDialog("open-goal", "goal-dialog", "close-goal");
     bindDialog("open-reset", "reset-dialog", "close-reset");
-
-    function dismissSkillPrompt() {
-      const url = new URL(location.href);
-      url.searchParams.delete("skills");
-      history.replaceState(null, "", url.pathname + url.search + url.hash);
-      document.getElementById("skill-dialog").close();
-    }
-
-    const skillPrompt = new URLSearchParams(location.search).get("skills") === "1";
-    if (skillPrompt) {
-      document.getElementById("skill-continue").value = "1";
-      document.getElementById("skill-prompt").classList.remove("is-hidden");
-      document.getElementById("skip-skill").classList.remove("is-hidden");
-      document.getElementById("skip-skill").addEventListener("click", dismissSkillPrompt);
-      document.getElementById("close-skill").addEventListener("click", dismissSkillPrompt);
-      document.getElementById("skill-dialog").showModal();
-    }
     {% if not goal_text %}
     document.getElementById("goal-dialog").showModal();
     {% endif %}
