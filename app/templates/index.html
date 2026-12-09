@@ -52,7 +52,10 @@
       <ul class="items" id="profile-skills">
         {% for skill in profile_skills %}
         <li data-skill="{{ skill.name }}">
-          <span><strong>{{ skill.name }}</strong> · level {{ skill.level }} · {{ skill.years }} years</span>
+          <span class="item-copy">
+            <strong class="item-name">{{ skill.name }}</strong>
+            <span class="item-meta">level {{ skill.level }} · {{ skill.years }} years</span>
+          </span>
           <form method="post" action="/profile/skills/{{ skill.id }}/remove">
             <button class="quiet" type="submit">Remove</button>
           </form>
@@ -110,7 +113,10 @@
       <ul class="items" id="gap-list">
         {% for skill in gap %}
         <li data-skill="{{ skill.name }}">
-          <span><strong>{{ skill.name }}</strong> <em>{{ skill.reason }}</em></span>
+          <span class="item-copy">
+            <strong class="item-name">{{ skill.name }}</strong>
+            <span class="item-meta">{{ skill.reason }}</span>
+          </span>
           <form method="post" action="/gap/{{ skill.id }}/remove">
             <button class="quiet" type="submit">Remove</button>
           </form>
@@ -155,18 +161,40 @@
       {% if agent_notice %}
       <p class="notice" id="agent-notice">{{ agent_notice }}</p>
       {% endif %}
-      {% if agent_reason %}
-      <p class="agent-copy" id="agent-reason">{{ agent_reason }}</p>
+      {% if path %}
+      {% set progress = namespace(done=0, left=0) %}
+      {% for step in path %}
+      {% if step.done %}{% set progress.done = progress.done + 1 %}{% else %}{% set progress.left = progress.left + step.minutes %}{% endif %}
+      {% endfor %}
+      <p id="next-step" class="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
+      <div class="progress-summary">
+        <p class="progress-figure">
+          <span class="progress-value">{{ progress.done }}</span>
+          <span class="progress-label">of {{ path|length }} steps</span>
+        </p>
+        <p class="progress-figure">
+          <span class="progress-value progress-value-quiet">{{ progress.left }}</span>
+          <span class="progress-label">min left</span>
+        </p>
+        <progress class="progress-bar" max="{{ path|length }}" value="{{ progress.done }}">{{ progress.done }} of {{ path|length }} steps</progress>
+      </div>
       {% endif %}
       {% if agent_task %}
       <p class="agent-copy" id="agent-task">Next task: {{ agent_task }}</p>
       {% endif %}
+      {% if agent_reason %}
+      <p class="agent-copy" id="agent-reason">{{ agent_reason }}</p>
+      {% endif %}
       {% if path %}
-      <p id="next-step">{% if next_step %}Next: {{ next_step.name }}{% else %}Nothing left on this path.{% endif %}</p>
       <ol class="path" id="path-list">
         {% for step in path %}
-        <li data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
-          <span><strong>{{ step.position }}. {{ step.name }}</strong> <em>{{ step.reason }}</em>{% if step.note %} <em class="shorter">{{ step.note }}</em>{% endif %}</span>
+        <li class="{% if step.done %}is-done{% elif next_step and step.id == next_step.id %}is-next{% endif %}" data-skill="{{ step.name }}" data-minutes="{{ step.minutes }}" data-done="{{ 'yes' if step.done else 'no' }}">
+          <span class="step-copy">
+            <strong class="step-name">{{ step.position }}. {{ step.name }}</strong>
+            <span class="step-reason">{{ step.reason }}</span>
+            {% if step.note %}<span class="step-note">{{ step.note }}</span>{% endif %}
+          </span>
+          <span class="minutes">{{ step.minutes }} min</span>
           {% if step.done %}
           <span class="done">Done</span>
           {% else %}
@@ -174,13 +202,12 @@
             <button type="submit">Mark done</button>
           </form>
           {% endif %}
-          <span class="minutes">{{ step.minutes }} min</span>
         </li>
         {% endfor %}
       </ol>
       <div class="actions">
         <form method="post" action="/path/model" class="label-line">
-          <button type="submit">Ask the model</button>
+          <button class="secondary" type="submit">Ask the model</button>
           <span class="tip">
             <button type="button" class="tip-mark" aria-label="About ask the model">?</button>
             <span class="tip-text" role="tooltip">This is the only step that calls the model. It can reorder these same skills and name one task. It does not add skills.</span>
